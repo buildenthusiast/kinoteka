@@ -1,9 +1,10 @@
 'use strict';
 // Мост към родната част (KinoPlugin.java). В обикновен браузър (за проби) пада на window.fetch.
-const cap = typeof window !== 'undefined' && window.Capacitor;
-const isNative = !!(cap && cap.isNativePlatform && cap.isNativePlatform());
-const Kino = isNative ? cap.registerPlugin('Kino') : null;
-const App = isNative ? cap.registerPlugin('App') : null;
+// registerPlugin идва от @capacitor/core — родният мост (native-bridge.js) не го дава сам.
+const { Capacitor, registerPlugin } = require('@capacitor/core');
+const isNative = Capacitor.isNativePlatform();
+const Kino = isNative ? registerPlugin('Kino') : null;
+const App = isNative ? registerPlugin('App') : null;
 
 function b64ToBytes(b64) {
   const bin = atob(b64 || '');

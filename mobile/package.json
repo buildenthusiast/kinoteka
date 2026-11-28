@@ -1,6 +1,6 @@
 {
   "name": "kinoteka-mobile",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Кинотека за Android: Радио, World TV и Онлайн филми (Stremio)",
   "scripts": {
@@ -20,5 +20,5 @@
     "fflate": "^0.8.3",
     "path-browserify": "^1.0.1"
   },
-  "notes": "Първа версия за телефон: Радио, World TV и Онлайн филми (Stremio, Plex, Pluto TV)."
+  "notes": "Поправка: разделите не зареждаха на телефона (грешка при връзката с родната част)."
 }
