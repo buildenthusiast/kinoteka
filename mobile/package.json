@@ -1,0 +1,24 @@
+{
+  "name": "kinoteka-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Кинотека за Android: Радио, World TV и Онлайн филми (Stremio)",
+  "scripts": {
+    "build": "node build.js",
+    "sync": "node build.js && npx cap sync android"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.6.3",
+    "buffer": "^6.0.3",
+    "esbuild": "^0.28.2",
+    "fflate": "^0.8.3",
+    "path-browserify": "^1.0.1"
+  },
+  "notes": "Първа версия за телефон: Радио, World TV и Онлайн филми (Stremio, Plex, Pluto TV)."
+}

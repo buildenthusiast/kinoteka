@@ -1,0 +1,77 @@
+/* =========================================================================
+   Кинотека за телефон — върху style.css на компютърната версия.
+   --sat/--sab/--sal/--sar: отстъпи за лентите на Android (идват от MainActivity).
+   ========================================================================= */
+:root { --nav-h:58px; --top:var(--sat, env(safe-area-inset-top, 0px)); --bot:var(--sab, env(safe-area-inset-bottom, 0px)); }
+html, body { font-size:15px; -webkit-tap-highlight-color:transparent; overscroll-behavior:none; }
+button, select, input { touch-action:manipulation; }
+.card:hover, .wtv-card:hover, .radio-card:hover { transform:none; }
+
+/* разположение: съдържание отгоре, раздели долу */
+#app { flex-direction:column; padding-top:var(--top); padding-left:var(--sal, 0px); padding-right:var(--sar, 0px); }
+#main { order:1; flex:1; min-height:0; }
+#nav { order:2; width:auto; flex-direction:row; padding:4px 4px calc(4px + var(--bot)); gap:2px; border-right:none; border-top:1px solid var(--line); height:calc(var(--nav-h) + var(--bot)); }
+#nav .logo, #nav .nav-sep, #nav .nav-spacer, #nav #scan-status, #nav #add-folder, #nav .rand, #nav #profile-wrap,
+#nav [data-view="home"], #nav [data-view="movies"], #nav [data-view="series"], #nav [data-view="favs"], #nav [data-view="watch"],
+#nav [data-view="rec"], #nav [data-view="stats"] { display:none !important; }
+#nav .nav-btn { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; text-align:center; padding:4px 2px; font-size:11px; border-radius:10px; }
+#nav .nav-btn .ic { font-size:20px; line-height:1; }
+#nav .nav-btn.active { box-shadow:none; color:var(--accent); background:var(--panel2); }
+#top { display:none !important; }
+#view { padding:14px 12px 24px; -webkit-overflow-scrolling:touch; }
+h2 { font-size:17px; margin:14px 0 10px; }
+
+/* решетки */
+.grid { grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:10px; }
+.wtv-grid { grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:10px; }
+.radio-grid { grid-template-columns:repeat(auto-fill, minmax(104px, 1fr)); gap:10px; }
+.row .card { width:120px; }
+.wtv-row-recent .wtv-card { width:140px; }
+.card .t, .wtv-meta .t, .radio-name { font-size:13px; }
+.wtv-bar { gap:8px; }
+.wtv-bar input[type=search], #wtv-q, #radio-q, #o-q { min-width:0 !important; max-width:none !important; flex:1 1 100% !important; }
+.wtv-bar select { flex:1 1 40%; max-width:none; min-width:0; }
+.wtv > .hint { font-size:12px; }
+
+/* страница на филм */
+.detail-hero { flex-direction:column; gap:14px; padding:16px; min-height:0; }
+.detail-hero .poster { width:120px; }
+.detail-hero h1 { font-size:22px; }
+.ep .img { width:120px; }
+.o-split { display:flex !important; flex-direction:column !important; }
+.o-split > * { width:auto !important; max-width:none !important; }
+
+/* настройки */
+.settings .folder { flex-wrap:wrap; }
+.settings .actions input { min-width:0; }
+
+/* известия и ленти */
+#toast { bottom:calc(var(--nav-h) + var(--bot) + 14px); max-width:92vw; text-align:center; }
+#update-bar { left:10px; right:10px; bottom:calc(var(--nav-h) + var(--bot) + 10px); flex-wrap:wrap; }
+#update-bar #update-text { flex:1 1 100%; }
+#radio-bar { left:8px; right:8px; bottom:calc(var(--nav-h) + var(--bot) + 8px); padding:6px 8px; gap:4px; }
+#radio-vol, #radio-mute, #radio-prev { display:none; }
+#radio-logo { width:46px; height:36px; }
+body.radio-on #view { padding-bottom:84px; }
+
+/* плейъри: целия екран, с отстъпи за изреза на камерата */
+#player, #wtv-player { padding:0; }
+#p-top, #wtv-top { padding:calc(10px + var(--top)) calc(12px + var(--sar, 0px)) 10px calc(12px + var(--sal, 0px)); flex-wrap:wrap; }
+#p-controls, #wtv-controls { padding:24px calc(10px + var(--sar, 0px)) calc(10px + var(--bot)) calc(10px + var(--sal, 0px)); }
+#p-row, #wtv-controls { flex-wrap:wrap; gap:6px; }
+#p-vol, #wtv-vol, #p-mute, #wtv-mute, #wtv-rec, #wtv-rec-menu { display:none !important; }
+#player button, #wtv-player button { padding:9px 12px; font-size:15px; }
+#p-seek { height:10px; }
+#p-handle { width:20px; height:20px; margin:-10px 0 0 -10px; }
+#subtitle { font-size:calc(4.6vmin * var(--sub-scale, 1)); }
+.menu { position:fixed; left:8px; right:8px; bottom:calc(70px + var(--bot)); min-width:0; max-height:55vh; }
+.menu div { white-space:normal; padding:11px 12px; }
+#p-next, #p-skip { right:12px; bottom:calc(110px + var(--bot)); }
+#wtv-side { top:calc(64px + var(--top)); right:8px; left:8px; width:auto; bottom:calc(76px + var(--bot)); }
+#wtv-epg { font-size:11px; }
+#wtv-msg { max-width:90vw; }
+
+/* мини-плейърът на World TV над разделите */
+#wtv-player.mini { width:min(62vw, 300px); height:auto; aspect-ratio:16/9; right:8px; bottom:calc(var(--nav-h) + var(--bot) + 8px); }
+body.radio-on #wtv-player.mini { bottom:calc(var(--nav-h) + var(--bot) + 76px); }
+#wtv-player.mini #wtv-mini-ctl { opacity:1; }

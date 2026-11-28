@@ -1,0 +1,73 @@
+apply plugin: 'com.android.application'
+
+// версията идва от mobile/package.json: 1.2.3 -> versionName "1.2.3", versionCode 10203
+def kinoPkg = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+def kinoVer = kinoPkg.version.tokenize('.').collect { it as int }
+
+android {
+    namespace = "bg.kinoteka.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "bg.kinoteka.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode kinoVer[0] * 10000 + kinoVer[1] * 100 + kinoVer[2]
+        versionName kinoPkg.version
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    // Подпис: един и същ ключ за всички версии, иначе Android не приема обновлението.
+    // Ключът идва от тайните на GitHub (KINOTEKA_KEYSTORE_B64 / KINOTEKA_KEYSTORE_PASS) и не е в хранилището.
+    // Без него APK-то се подписва с ключа за проби (става за тест, но не и за издание).
+    def kinoKs = System.getenv('KINOTEKA_KEYSTORE')
+    signingConfigs {
+        if (kinoKs) {
+            release {
+                storeFile file(kinoKs)
+                storePassword System.getenv('KINOTEKA_KEYSTORE_PASS')
+                keyAlias System.getenv('KINOTEKA_KEY_ALIAS') ?: 'kinoteka'
+                keyPassword System.getenv('KINOTEKA_KEYSTORE_PASS')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig kinoKs ? signingConfigs.release : signingConfigs.debug
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+repositories {
+    flatDir{
+        dirs '../capacitor-cordova-android-plugins/src/main/libs', 'libs'
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+    implementation project(':capacitor-cordova-android-plugins')
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}

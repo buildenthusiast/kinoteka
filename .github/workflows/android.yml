@@ -1,0 +1,98 @@
+# Кинотека за Android: сглобява APK при всяка промяна и при сливане в main
+# публикува издание android-v<версия> в GitHub Releases (оттам телефонът се обновява сам).
+# Нова версия = вдигни "version" (и "notes") в mobile/package.json.
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['mobile/**', 'app/renderer/**', 'app/lib/**', '.github/workflows/android.yml']
+  pull_request:
+    paths: ['mobile/**', 'app/renderer/**', 'app/lib/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Уеб частта (www/) и Capacitor
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Ключ за подписване (от тайните на хранилището)
+        id: key
+        env:
+          KEY_B64: ${{ secrets.KINOTEKA_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEY_B64" ]; then
+            echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KINOTEKA_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "signed=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Няма тайна KINOTEKA_KEYSTORE_B64 — APK-то е подписано с ключ за проби и няма да се публикува."
+          fi
+
+      - name: Сглобяване на APK
+        env:
+          KINOTEKA_KEYSTORE_PASS: ${{ secrets.KINOTEKA_KEYSTORE_PASS }}
+        working-directory: mobile/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Име на файла
+        id: v
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          NOTES=$(node -p "require('./package.json').notes || ''")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          { echo "notes<<EOF"; echo "$NOTES"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+          cp android/app/build/outputs/apk/release/app-release.apk "Kinoteka-$VER.apk"
+          ls -la "Kinoteka-$VER.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Kinoteka-${{ steps.v.outputs.version }}-apk
+          path: mobile/Kinoteka-${{ steps.v.outputs.version }}.apk
+          if-no-files-found: error
+
+      - name: Издание в GitHub Releases
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.key.outputs.signed == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VER: ${{ steps.v.outputs.version }}
+          NOTES: ${{ steps.v.outputs.notes }}
+        run: |
+          TAG="android-v$VER"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Изданието $TAG вече съществува — вдигни версията в mobile/package.json за ново."
+            exit 0
+          fi
+          printf '%s\n\nИнсталиране: отвори този файл на телефона (Android) и разреши инсталиране от непознат източник. Следващите версии приложението предлага само.\n' "$NOTES" > notes.txt
+          gh release create "$TAG" "Kinoteka-$VER.apk" --target "$GITHUB_SHA" --title "Кинотека за Android $VER" --notes-file notes.txt
