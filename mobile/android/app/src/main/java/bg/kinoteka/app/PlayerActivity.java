@@ -23,6 +23,7 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.ui.PlayerView;
@@ -84,7 +85,11 @@ public class PlayerActivity extends AppCompatActivity {
                 .setReadTimeoutMs(20000)
                 .setDefaultRequestProperties(rest);
         DefaultMediaSourceFactory msf = new DefaultMediaSourceFactory(new DefaultDataSource.Factory(this, http));
-        player = new ExoPlayer.Builder(this).setMediaSourceFactory(msf).build();
+        // FFmpeg аудио декодерите се ползват, когато телефонът няма свой за дадения звук
+        DefaultRenderersFactory rf = new DefaultRenderersFactory(this)
+                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
+                .setEnableDecoderFallback(true);
+        player = new ExoPlayer.Builder(this, rf).setMediaSourceFactory(msf).build();
         view.setPlayer(player);
         MediaItem.Builder mb = new MediaItem.Builder().setUri(Uri.parse(url));
         String low = url.toLowerCase();
