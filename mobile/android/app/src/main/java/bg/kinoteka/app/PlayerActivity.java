@@ -23,6 +23,7 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultDataSource;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -89,9 +90,16 @@ public class PlayerActivity extends AppCompatActivity {
         DefaultRenderersFactory rf = new DefaultRenderersFactory(this)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                 .setEnableDecoderFallback(true);
-        player = new ExoPlayer.Builder(this, rf).setMediaSourceFactory(msf).build();
+        // по-голям буфер: до 2 минути напред, тръгва след 3 с, а след засичане чака 8 с запас
+        DefaultLoadControl lc = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(50000, 120000, 3000, 8000)
+                .setPrioritizeTimeOverSizeThresholds(true)
+                .build();
+        player = new ExoPlayer.Builder(this, rf).setMediaSourceFactory(msf).setLoadControl(lc).build();
         view.setPlayer(player);
-        MediaItem.Builder mb = new MediaItem.Builder().setUri(Uri.parse(url));
+        MediaItem.Builder mb = new MediaItem.Builder().setUri(Uri.parse(url))
+                // на живо: 30 с зад края на потока, за да има какво да се буферира
+                .setLiveConfiguration(new MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(30000).setMinOffsetMs(15000).build());
         String low = url.toLowerCase();
         if (hls || low.contains(".m3u8") || low.contains(".m3u?") || low.endsWith(".m3u")) mb.setMimeType(MimeTypes.APPLICATION_M3U8);
         else if (low.contains(".mpd")) mb.setMimeType(MimeTypes.APPLICATION_MPD);
