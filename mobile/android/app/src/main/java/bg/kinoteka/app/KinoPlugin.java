@@ -20,7 +20,11 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+
+import androidx.activity.result.ActivityResult;
+import android.os.Bundle;
 
 import org.json.JSONObject;
 
@@ -168,6 +172,36 @@ public class KinoPlugin extends Plugin {
             getActivity().requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7101);
         }
         call.resolve();
+    }
+
+    // вграденият плейър (ExoPlayer): { url, title, headers, hls, startMs } -> { error? , positionMs }
+    @PluginMethod
+    public void playNative(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) { call.reject("bad url"); return; }
+        Intent i = new Intent(getContext(), PlayerActivity.class);
+        i.putExtra("url", url);
+        i.putExtra("title", call.getString("title", ""));
+        i.putExtra("hls", call.getBoolean("hls", false));
+        Double start = call.getDouble("startMs");
+        i.putExtra("startMs", start == null ? 0L : start.longValue());
+        Bundle hb = new Bundle();
+        for (Map.Entry<String, String> e : toMap(call.getObject("headers")).entrySet()) hb.putString(e.getKey(), e.getValue());
+        i.putExtra("headers", hb);
+        startActivityForResult(call, i, "playNativeResult");
+    }
+
+    @ActivityCallback
+    private void playNativeResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        JSObject r = new JSObject();
+        Intent d = result.getData();
+        if (d != null) {
+            String err = d.getStringExtra("error");
+            if (err != null) r.put("error", err);
+            r.put("positionMs", d.getLongExtra("positionMs", 0));
+        }
+        call.resolve(r);
     }
 
     // обновяване: тегли APK от GitHub Releases и отваря инсталатора на Android

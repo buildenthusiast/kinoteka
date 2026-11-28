@@ -158,7 +158,7 @@ const api = {
     await setStreamHeaders(w.headers);
     native.call('keepAwake', { on: true });
     return {
-      id, file: w.url, name: w.title, web: true,
+      id, file: w.url, name: w.title, web: true, headers: w.headers,
       info: { duration: 0, format: isHls ? 'hls' : '', video: {}, audio: [], subs: [], unknown: true },
       hls: isHls ? w.url : null,
       direct: !isHls,
@@ -216,7 +216,7 @@ const api = {
     await setStreamHeaders(h);
     native.call('keepAwake', { on: true });
     native.call('playback', { on: true, title: ch.name || 'World TV', text: 'World TV' });
-    return { liveUrl: null };
+    return { liveUrl: 'native' };   // последен опит: вграденият плейър (вж. nativePlayer)
   },
   wtvCheck: async (chans) => { await ready; return worldtv.check(DATA, Array.isArray(chans) ? chans.slice(0, 200) : []); },
   wtvHealth: async () => { await ready; return worldtv.known(DATA); },
@@ -259,6 +259,16 @@ const api = {
 
   on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); return () => { listeners[ch] = (listeners[ch] || []).filter(f => f !== fn); }; },
   // само за телефона
+  // вграденият плейър на Android (ExoPlayer) за потоци, които WebView не пуска
+  nativePlayer: async ({ url, title, referrer, ua, headers, hls, startMs }) => {
+    if (!native.isNative) return { error: 'Вграденият плейър е само на телефона.' };
+    const h = { ...(headers || {}) };
+    const ref = worldtv.httpUrl(referrer);
+    if (ref) h.Referer = ref;
+    if (ua) h['User-Agent'] = String(ua).slice(0, 300);
+    try { return (await native.Kino.playNative({ url, title: title || '', headers: h, hls: !!hls, startMs: Math.max(0, Math.round(startMs || 0)) })) || {}; }
+    catch (e) { return { error: e.message || 'грешка' }; }
+  },
   native: native.call,
   isNative: native.isNative,
   onNative: (ev, fn) => { if (native.Kino) native.Kino.addListener(ev, fn); },

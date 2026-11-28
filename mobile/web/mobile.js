@@ -85,6 +85,25 @@
     if ((p.classList.contains('hidden') || p.classList.contains('mini')) && isFs) api.fullscreen(false);
   }).observe($('#wtv-player'), { attributes: true, attributeFilter: ['class'] });
 
+  // ---- онлайн видео, което WebView не пуска -> вграденият плейър на Android ----
+  // app.js минава към „stream“ (ffmpeg на компютъра), когато hls.js или <video> се откажат.
+  const origLoad = load;
+  load = function (t) {
+    if (P.mode !== 'stream' || !P.media || !P.media.web || !api.isNative) return origLoad(t);
+    const m = P.media, title = $('#p-title').textContent, id = P.item && P.item.id;
+    if (P.hls) { try { P.hls.destroy(); } catch {} P.hls = null; }
+    video.pause(); video.removeAttribute('src'); video.load();
+    $('#spinner').classList.add('hidden');
+    toast('Пускам във вградения плейър на телефона…');
+    api.nativePlayer({ url: m.directUrl, title, headers: m.headers, hls: !!m.hls, startMs: (t || 0) * 1000 }).then((r) => {
+      if (!P.item || P.item.id !== id) return;
+      if (r && r.error) toast('Не става и във вградения плейър: ' + r.error, 6000);
+      else if (r && r.positionMs > 20000) { lib.progress[id] = Object.assign(lib.progress[id] || {}, { pos: r.positionMs / 1000, at: Date.now() }); api.setProgress({ id, pos: r.positionMs / 1000 }); }
+      P.item = null;   // да не презапише прогреса с 0
+      closePlayer();
+    });
+  };
+
   // ---- радио при загасен екран -----------------------------------------------
   const ra = $('#radio-audio');
   ra.addEventListener('playing', () => api.native('playback', { on: true, title: (R.cur && R.cur.name) || 'Радио', text: 'Радио · на живо' }));

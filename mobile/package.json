@@ -1,6 +1,6 @@
 {
   "name": "kinoteka-mobile",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Кинотека за Android: Радио, World TV и Онлайн филми (Stremio)",
   "scripts": {
@@ -20,5 +20,5 @@
     "fflate": "^0.8.3",
     "path-browserify": "^1.0.1"
   },
-  "notes": "Поправка: разделите не зареждаха на телефона (грешка при връзката с родната част)."
+  "notes": "Каналите и видеата, които не тръгват в приложението, се пускат във вградения плейър на Android (ExoPlayer)."
 }

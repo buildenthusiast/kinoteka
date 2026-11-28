@@ -236,7 +236,7 @@ function wtvNextStage(tok, why) {
       <div class="actions"><button class="primary" data-wtv-p="next">Следващ канал ⏭</button><button data-wtv-p="retry">Опитай пак</button></div>`);
   }
   wtvSpin(true);
-  wtvMsg(how === 'ffmpeg' ? '<div>Пробвам през ffmpeg (по-бавно тръгва)…</div>' : '');
+  wtvMsg(how === 'ffmpeg' && !window.api.nativePlayer ? '<div>Пробвам през ffmpeg (по-бавно тръгва)…</div>' : '');
   W.timer = setTimeout(() => wtvNextStage(tok, 'Няма картина след дълго чакане.'), how === 'ffmpeg' ? 30000 : 15000);
   if (how === 'hls') {
     const hls = new Hls({ ...(wtvAdOn() ? { pLoader: adLoaderClass() } : {}), enableWorker: false, lowLatencyMode: false, backBufferLength: 30, manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3 });
@@ -256,6 +256,16 @@ function wtvNextStage(tok, why) {
     });
     hls.loadSource(ch.url);
     hls.attachMedia(wv);
+  } else if (how === 'ffmpeg' && window.api.nativePlayer) {
+    // на телефона вместо ffmpeg: вграденият плейър на Android (ExoPlayer)
+    clearTimeout(W.timer); wtvSpin(false);
+    wtvMsg('<div>Пускам канала във вградения плейър на телефона…</div>');
+    window.api.nativePlayer({ url: ch.url, title: ch.name, referrer: ch.referrer, ua: ch.ua, hls: /\.m3u8?(\?|#|$)/i.test(ch.url) }).then((r) => {
+      if (tok !== W.token) return;
+      if (r && r.error) return wtvNextStage(tok, r.error);
+      W.health[ch.url] = true; window.api.wtvMark({ url: ch.url, ok: true });
+      wtvClose();
+    });
   } else {
     wv.src = how === 'ffmpeg' ? W.liveUrl : ch.url;
     wv.play().catch(() => {});
