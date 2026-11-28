@@ -326,7 +326,22 @@ wv.addEventListener('playing', () => {
     const rec = [ch.url, ...(lib.settings.wtvRecent || []).filter(u => u !== ch.url)].slice(0, 20);
     window.api.setSettings({ wtvRecent: rec }).then(st => { lib.settings = st; });
   }
+  wtvAudioCheck(W.token);
 });
+// на телефона: ако WebView пуска картина, но не може да декодира звука (AC3, MP2 и др.),
+// минаваме към вградения плейър на Android, който има собствени аудио декодери
+function wtvAudioCheck(tok) {
+  if (!window.api.nativePlayer || W.audioChecked === tok) return;
+  W.audioChecked = tok;
+  setTimeout(() => {
+    if (tok !== W.token || wv.paused || W.stages[W.stage] === 'ffmpeg') return;
+    if (typeof wv.webkitAudioDecodedByteCount !== 'number' || wv.webkitAudioDecodedByteCount > 0) return;
+    const i = W.stages.indexOf('ffmpeg');
+    if (i < 0) return;
+    W.stage = i - 1;
+    wtvNextStage(tok);
+  }, 5000);
+}
 wv.addEventListener('waiting', () => wtvSpin(true));
 wv.addEventListener('pause', wtvUpdateUI);
 wv.addEventListener('volumechange', wtvUpdateUI);

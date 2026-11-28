@@ -61,6 +61,8 @@ dependencies {
     implementation "androidx.media3:media3-exoplayer-hls:$media3"
     implementation "androidx.media3:media3-exoplayer-dash:$media3"
     implementation "androidx.media3:media3-ui:$media3"
+    // аудио декодери от FFmpeg (AC3, E-AC3, MP2, DTS…), които телефоните често нямат
+    implementation "org.jellyfin.media3:media3-ffmpeg-decoder:$media3+1"
     testImplementation "junit:junit:$junitVersion"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
