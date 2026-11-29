@@ -78,7 +78,8 @@ function parse(text) {
 }
 
 // връща { channels, updated, fromCache, error? }
-async function load(dataDir, force = false) {
+async function load(dataDir, force = false) { return withHome(await loadRaw(dataDir, force)); }
+async function loadRaw(dataDir, force) {
   const file = path.join(dataDir, 'worldtv.m3u');
   let st = null;
   try { st = fs.statSync(file); } catch {}
@@ -96,6 +97,52 @@ async function load(dataDir, force = false) {
     if (st) return { channels: parse(fs.readFileSync(file, 'utf8')), updated: st.mtimeMs, fromCache: true, error: e.message };
     return { channels: [], updated: 0, error: e.message };
   }
+}
+
+// ---- „Дом и ремонт (HGTV)“ -----------------------------------------------------
+// Подбрани законни безплатни канали за ремонти, имоти и дом: HGTV Италия (безплатният
+// ефирен канал на Warner Bros. Discovery) и официални FAST канали (Samsung TV Plus, Rakuten TV,
+// Roku, Vizio, Xumo, Tubi), проверени, че тръгват от България. Слагат се в отделна категория
+// HomeReno; ако iptv-org махне някой от тях, той пак се показва оттук.
+const HOME_CAT = 'HomeReno';
+const HOME = [
+  ['HGTV (Italia)', 'https://streaming.aurora.enhanced.live/live/mpc/enl0eG1mLmVncmVzcy5mZDJ2eHI=/out/v1/IT_SIMULCAST/HGTV/CMAF/index.m3u8', 'HGTV.it@SD', 'IT'],
+  ['Property Brothers', 'https://linear-684.frequency.stream/mt/vizio/684/hls/master/playlist.m3u8', '', 'US'],
+  ['Property & Reno', 'https://linear-476.frequency.stream/dist/xumo/476/hls/master/playlist.m3u8', '', 'US'],
+  ['Property & Reno', 'https://linear-476.frequency.stream/dist/glewedtv/476/hls/master/playlist.m3u8', '', 'US'],
+  ['Flipping Nation', 'https://d3795432.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/U2Ftc3VuZy1nYl9GbGlwcGluZ05hdGlvbl9ITFM/playlist.m3u8', '', 'GB'],
+  ['Flipping Nation', 'https://a64543d5.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWdiX0ZsaXBwaW5nTmF0aW9uX0hMUw/playlist.m3u8', '', 'GB'],
+  ['Flipping Nation', 'https://d21mkcgtx2frod.cloudfront.net/v1/aenetworks_flippingnation_1/samsungheadend_us/latest/main/hls/playlist.m3u8', '', 'US'],
+  ['Tiny House Nation', 'https://adf47c43.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/U2Ftc3VuZy1nYl9UaW55SG91c2VOYXRpb25fSExT/playlist.m3u8', 'TinyHouseNation.us@SD', 'GB'],
+  ['Tiny House Nation', 'https://42bea5f2.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fVGlueUhvdXNlTmF0aW9uX0hMUw/playlist.m3u8', 'TinyHouseNation.us@SD', 'US'],
+  ['Homes Under the Hammer', 'https://all3media-homes-under-the-hammer-1-gb.samsung.wurl.tv/playlist.m3u8', 'HomesUnderHammer.us@UK', 'GB'],
+  ['Homes Under the Hammer', 'https://all3media-homes-under-the-hammer-1-gb.rakuten.wurl.tv/playlist.m3u8', 'HomesUnderHammer.us@UK', 'GB'],
+  ['This Old House', 'https://thisoldhouse-2-us.roku.wurl.tv/playlist.m3u8', 'ThisOldHouse.us@SD', 'US'],
+  ['Home.Made.Nation', 'https://3cfa9d89.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fTGl2ZWx5UGxhY2VfSExT/playlist.m3u8', 'HomeMadeNation.us@SD', 'US'],
+  ['At Home with Family Handyman', 'https://4279a62a.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/Vml6aW9fQXRIb21ld2l0aEZhbWlseUhhbmR5bWFuX0hMUw/playlist.m3u8', 'AtHomewithFamilyHandyman.us@SD', 'US'],
+  ['At Home with Family Handyman', 'https://linear-458.frequency.stream/dist/xumo/458/hls/master/playlist.m3u8', 'AtHomewithFamilyHandyman.us@SD', 'US'],
+  ['Homeful', 'https://amg01515-blueskyeenterta-homefulusa-vizious-lreuq.amagi.tv/playlist/amg01515-blueskyeenterta-homefulusa-vizious/playlist.m3u8', 'Homeful.ca@US', 'US'],
+  ['Homeful', 'https://amg00090-blueantllc-homefull-xumo-rn9cd.amagi.tv/playlist.m3u8', 'Homeful.ca@US', 'US'],
+  ['Homeful', 'https://aegis-cloudfront-1.tubi.video/9f31e187-3d43-4ed0-81ba-63bd3bc560aa/playlist.m3u8', 'Homeful.ca@US', 'US'],
+  ['Gardening with Monty Don', 'https://all3media-gardening-with-monty-don-us.vizio.wurl.tv/playlist.m3u8', '', 'US'],
+  ['Gardening with Monty Don', 'https://aegis-cloudfront-1.tubi.video/b82a751c-18e0-417c-92c1-d476319da423/playlist.m3u8', '', 'US']
+];
+// и всички други канали с такива имена, които идват от официалните FAST платформи
+const HOME_NAME = /\b(hgtv|property brothers|property & reno|flipping nation|tiny house nation|homes under (the )?hammer|this old house|home\.made\.nation|family handyman|homeful|monty don|home refresh|million dollar dream home|ultimate builds|home crashers|magnolia|tastemade home|bbc home|epic gardening)\b/i;
+const FAST_HOST = /(\.amagi\.tv|\.wurl\.(tv|com)|\.frequency\.stream|\.fast\.nbcuni\.com|tubi\.(video|io)|streaming\.aurora\.enhanced\.live)$/i;
+const hostOf = (u) => { try { return new URL(u).hostname; } catch { return ''; } };
+function withHome(r) {
+  if (!r || !Array.isArray(r.channels)) return r;
+  const byUrl = new Map(r.channels.map(c => [c.url, c]));
+  const extra = [];
+  for (const [name, url, tvgId, country] of HOME) {
+    let c = byUrl.get(url);
+    if (!c) { c = { name, tvgId, logo: '', groups: ['Lifestyle'], country, quality: '', tags: [], referrer: '', ua: '', url }; extra.push(c); byUrl.set(url, c); }
+    c.home = true;
+  }
+  for (const c of r.channels) if (!c.home && HOME_NAME.test(c.name) && FAST_HOST.test(hostOf(c.url))) c.home = true;
+  for (const c of [...r.channels, ...extra]) if (c.home && !c.groups.includes(HOME_CAT)) c.groups = [HOME_CAT, ...c.groups];
+  return { ...r, channels: [...extra, ...r.channels] };
 }
 
 // ---- проверка дали каналът отговаря (за скриване на мъртвите) -----------------
@@ -151,4 +198,4 @@ async function check(dataDir, chans) {
 function known(dataDir) { const h = healthLoad(dataDir), out = {}; for (const k in h) out[k] = h[k].ok; return out; }
 function mark(dataDir, url, ok) { const h = healthLoad(dataDir); h[url] = { ok, t: Date.now() }; healthSave(); }
 
-module.exports = { parse, load, countryOf, httpUrl, check, known, mark, PLAYLIST_URL };
+module.exports = { parse, load, withHome, HOME, HOME_CAT, countryOf, httpUrl, check, known, mark, PLAYLIST_URL };

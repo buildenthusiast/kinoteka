@@ -323,3 +323,16 @@ button.small { padding:3px 8px; font-size:12px; }
 .o-split #o-streams { position:sticky; top:0; }
 .ep.sel { border-color:var(--accent); background:var(--panel2); }
 @media (max-width: 1150px) { .o-split { grid-template-columns:1fr; } .o-split #o-streams { position:static; } }
+
+/* български AI субтитри на живо */
+#wtv-lsub { position:absolute; left:50%; bottom:96px; transform:translateX(-50%); max-width:min(90%, 1100px); text-align:center; pointer-events:none; z-index:3; }
+#wtv-lsub-text { display:inline-block; font-size:clamp(18px, 2.4vw, 34px); line-height:1.3; color:#fff; background:rgba(0,0,0,.62); padding:4px 14px; border-radius:6px; text-shadow:0 1px 2px #000; }
+#wtv-lsub-text:empty { display:none; }
+#wtv-lsub-st { margin-top:6px; font-size:12px; color:#ddd; text-shadow:0 1px 3px #000; }
+#wtv-lsub-st:empty { display:none; }
+#wtv-player.idle #wtv-lsub { bottom:40px; }
+#wtv-player.mini #wtv-lsub { bottom:8px; }
+#wtv-player.mini #wtv-lsub-text { font-size:13px; padding:2px 6px; }
+#wtv-player.mini #wtv-lsub-st { display:none; }
+#wtv-bgsub { font-size:12px; }
+#wtv-bgsub.on { box-shadow:inset 0 0 0 1px #3fbf6f; color:#7fe0a3; }

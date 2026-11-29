@@ -14,6 +14,7 @@ const subsync = require('./lib/subsync');
 const radio = require('./lib/radio');
 const recorder = require('./lib/recorder');
 const stremio = require('./lib/stremio');
+const { LiveSubs } = require('./lib/livesubs');
 const crypto = require('crypto');
 
 let win, server;
@@ -442,6 +443,12 @@ ipcMain.handle('wtv:play', (_e, ch) => {
 ipcMain.handle('wtv:check', (_e, chans) => worldtv.check(DATA(), Array.isArray(chans) ? chans.slice(0, 200) : []));
 ipcMain.handle('wtv:health', () => worldtv.known(DATA()));
 ipcMain.handle('wtv:mark', (_e, { url, ok }) => worldtv.mark(DATA(), String(url), !!ok));
+// български AI субтитри на живо (локално разпознаване + превод)
+const liveSubs = new LiveSubs((m) => notify('lsub:msg', m));
+ipcMain.handle('lsub:start', (_e, o) => liveSubs.start(o || {}));
+ipcMain.handle('lsub:stop', () => { liveSubs.stop(); return true; });
+ipcMain.on('lsub:push', (_e, buf, t) => liveSubs.push(buf, t));
+ipcMain.on('lsub:reset', () => liveSubs.reset());
 ipcMain.handle('wtv:epg', async (_e, ch) => { try { return await epg.forChannel(DATA(), ch || {}); } catch { return null; } });
 function setupWtvRequests() {
   const isLocal = (u) => /^https?:\/\/(127\.0\.0\.1|localhost)[:/]/i.test(u);
@@ -741,4 +748,4 @@ app.whenReady().then(async () => {
     setInterval(() => checkUpdate(false), 3 * 3600 * 1000);
   }
 });
-app.on('window-all-closed', () => { if (server) server.stopAll(); app.quit(); });
+app.on('window-all-closed', () => { liveSubs.stop(); if (server) server.stopAll(); app.quit(); });
