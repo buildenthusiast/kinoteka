@@ -8,7 +8,7 @@ const W = { data: null, loading: false, q: '', country: '', cat: '', favOnly: fa
 const WTV_CAT = { Animation: 'Анимация', Auto: 'Авто', Business: 'Бизнес', Classic: 'Класика', Comedy: 'Комедия', Cooking: 'Кулинария', Culture: 'Култура',
   Documentary: 'Документални', Education: 'Образование', Entertainment: 'Развлекателни', Family: 'Семейни', General: 'Общи', Kids: 'Детски', Legislative: 'Парламент',
   Lifestyle: 'Лайфстайл', Movies: 'Филми', Music: 'Музика', News: 'Новини', Outdoor: 'Природа и лов', Relax: 'Релакс', Religious: 'Религия', Science: 'Наука',
-  Series: 'Сериали', Shop: 'Пазаруване', Sports: 'Спорт', Travel: 'Пътешествия', Weather: 'Времето', Public: 'Обществени', Interactive: 'Интерактивни', Undefined: 'Без категория' };
+  Series: 'Сериали', Shop: 'Пазаруване', Sports: 'Спорт', Travel: 'Пътешествия', Weather: 'Времето', Public: 'Обществени', Interactive: 'Интерактивни', Undefined: 'Без категория', HomeReno: '🏠 Дом и ремонт (HGTV)' };
 const wtvCat = (c) => WTV_CAT[c] || c;
 let regionNames = null;
 try { regionNames = new Intl.DisplayNames(['bg'], { type: 'region' }); } catch {}
@@ -113,13 +113,14 @@ function renderWtv() {
   const count = (key) => { const m = new Map(); for (const c of all) for (const k of key(c)) m.set(k, (m.get(k) || 0) + 1); return m; };
   const countries = [...count(c => [c.country]).entries()].map(([k, n]) => ({ k, n, name: wtvCountry(k) }))
     .sort((a, b) => (b.k === 'BG') - (a.k === 'BG') || (!a.k) - (!b.k) || a.name.localeCompare(b.name, 'bg'));
-  const cats = [...count(c => c.groups).entries()].map(([k, n]) => ({ k, n, name: wtvCat(k) })).sort((a, b) => a.name.localeCompare(b.name, 'bg'));
+  const cats = [...count(c => c.groups).entries()].map(([k, n]) => ({ k, n, name: wtvCat(k) })).sort((a, b) => (b.k === 'HomeReno') - (a.k === 'HomeReno') || a.name.localeCompare(b.name, 'bg'));
   const when = W.data.updated ? new Date(W.data.updated).toLocaleString('bg-BG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   return `<div class="wtv"><h2>🌍 World TV <small>${all.length} канала от цял свят</small></h2>
     <div class="wtv-bar">
       <input id="wtv-q" type="search" placeholder="Търси канал по име…" value="${esc(W.q)}" autocomplete="off">
       <select id="wtv-country"><option value="">Всички държави</option>${countries.map(c => `<option value="${esc(c.k)}"${c.k === W.country ? ' selected' : ''}>${esc(c.name)} (${c.n})</option>`).join('')}</select>
       <select id="wtv-cat"><option value="">Всички категории</option>${cats.map(c => `<option value="${esc(c.k)}"${c.k === W.cat ? ' selected' : ''}>${esc(c.name)} (${c.n})</option>`).join('')}</select>
+      <button id="wtv-home" class="${W.cat === 'HomeReno' ? 'on' : ''}" data-wtv-act="home" title="HGTV и още канали за ремонти, имоти и дом">🏠 HGTV и ремонти</button>
       <button id="wtv-favs" class="${W.favOnly ? 'on' : ''}" data-wtv-act="favs">★ Любими</button>
       <button class="${hideDead() ? 'on' : ''}" data-wtv-act="dead" title="Каналите се проверяват на заден план; неработещите (или спрени за България) се скриват за 24 часа">🚫 Скрий неработещите</button>
       <button data-wtv-act="reload" title="Изтегли списъка наново">⟳ Обнови</button>
@@ -136,7 +137,7 @@ document.addEventListener('input', (ev) => {
 });
 document.addEventListener('change', (ev) => {
   if (ev.target.id === 'wtv-country') { W.country = ev.target.value; W.limit = 240; wtvUpdateGrid(); }
-  if (ev.target.id === 'wtv-cat') { W.cat = ev.target.value; W.limit = 240; wtvUpdateGrid(); }
+  if (ev.target.id === 'wtv-cat') { W.cat = ev.target.value; W.limit = 240; const hb = $('#wtv-home'); if (hb) hb.classList.toggle('on', W.cat === 'HomeReno'); wtvUpdateGrid(); }
 });
 async function wtvToggleFav(ch) {
   const f = favs();
@@ -150,6 +151,7 @@ document.addEventListener('click', async (ev) => {
   const d = t.dataset;
   if (d.wtvFav !== undefined) { ev.stopPropagation(); await wtvToggleFav(W.shown[+d.wtvFav]); if (W.favOnly) return wtvUpdateGrid(); const on = favs().has(W.shown[+d.wtvFav].url); t.classList.toggle('on', on); t.textContent = on ? '★' : '☆'; return; }
   if (d.wtvAct === 'more') { W.limit += 480; return wtvUpdateGrid(); }
+  if (d.wtvAct === 'home') { W.cat = W.cat === 'HomeReno' ? '' : 'HomeReno'; W.limit = 240; t.classList.toggle('on', W.cat === 'HomeReno'); const sel = $('#wtv-cat'); if (sel) sel.value = W.cat; return wtvUpdateGrid(); }
   if (d.wtvAct === 'favs') { W.favOnly = !W.favOnly; t.classList.toggle('on', W.favOnly); W.limit = 240; return wtvUpdateGrid(); }
   if (d.wtvAct === 'reload') return wtvLoad(true);
   if (d.wtvAct === 'dead') { lib.settings = await window.api.setSettings({ wtvHideDead: !hideDead() }); t.classList.toggle('on', hideDead()); return wtvUpdateGrid(); }
@@ -365,6 +367,7 @@ const wtvActive = () => !$('#wtv-player').classList.contains('hidden');
 
 function wtvClose() {
   clearInterval(W.epgT);
+  if (window.api.liveSubsStop) lsubOff();
   $('#wtv-player').classList.remove('mini');
   W.token++;
   wtvStopMedia();
@@ -458,3 +461,86 @@ document.addEventListener('keydown', (e) => {
   else return;
   e.preventDefault(); wtvShowControls();
 }, true);
+
+// ---- 🇧🇬 AI субтитри на живо (само на компютъра) ------------------------------
+// Звукът на канала се взима с captureStream() (така звукът в колоните не се пипа),
+// свежда се до 16 kHz и отива към локалния модел, който връща български текст.
+// Работи за каналите, пуснати през hls.js; закъснява няколко секунди спрямо говора.
+const L = { on: false, ac: null, node: null, src: null, stream: null, acc: [], accN: 0, hideT: null, ready: false };
+const lsubEl = () => $('#wtv-lsub');
+function lsubStatus(s) { $('#wtv-lsub-st').textContent = s || ''; lsubEl().classList.toggle('hidden', !L.on); }
+function lsubText(s) {
+  clearTimeout(L.hideT);
+  $('#wtv-lsub-text').textContent = s || '';
+  if (s) L.hideT = setTimeout(() => { $('#wtv-lsub-text').textContent = ''; }, Math.min(9000, 3500 + s.length * 60));
+}
+function lsubDetach() {
+  try { if (L.node) L.node.disconnect(); } catch {}
+  try { if (L.src) L.src.disconnect(); } catch {}
+  L.node = L.src = L.stream = null; L.acc = []; L.accN = 0;
+}
+function lsubAttach() {
+  if (!L.on || !L.ready) return;
+  lsubDetach();
+  if (W.stages && W.stages[W.stage] !== 'hls') { lsubStatus('AI субтитрите работят само за канали, пуснати директно (не през ffmpeg).'); return; }
+  let stream;
+  try { stream = wv.captureStream ? wv.captureStream() : null; } catch { stream = null; }
+  if (!stream || !stream.getAudioTracks().length) { lsubStatus('Не мога да чуя звука на този канал.'); return; }
+  if (!L.ac) L.ac = new AudioContext();
+  L.ac.resume().catch(() => {});
+  const ratio = L.ac.sampleRate / 16000;
+  L.stream = stream;
+  L.src = L.ac.createMediaStreamSource(stream);
+  L.node = L.ac.createScriptProcessor(4096, 1, 1);
+  L.node.onaudioprocess = (e) => {
+    if (!L.on || wv.paused) return;
+    const x = e.inputBuffer.getChannelData(0);
+    const n = Math.floor(x.length / ratio);
+    const y = new Float32Array(n);
+    for (let i = 0; i < n; i++) {   // средно от съседните отчети (прост нискочестотен филтър) и разреждане до 16 kHz
+      const j = Math.floor(i * ratio), k = Math.max(j + 1, Math.min(x.length, Math.floor((i + 1) * ratio)));
+      let s = 0; for (let m = j; m < k; m++) s += x[m];
+      y[i] = s / (k - j);
+    }
+    L.acc.push(y); L.accN += n;
+    if (L.accN >= 16000) {   // по ~1 сек
+      const all = new Float32Array(L.accN); let o = 0;
+      for (const b of L.acc) { all.set(b, o); o += b.length; }
+      L.acc = []; L.accN = 0;
+      window.api.liveSubsPush(all.buffer, wv.currentTime);
+    }
+  };
+  // ScriptProcessor работи само ако е вързан към изхода; връща тишина, така че нищо не се чува двойно
+  const mute = L.ac.createGain(); mute.gain.value = 0;
+  L.src.connect(L.node); L.node.connect(mute); mute.connect(L.ac.destination);
+  lsubStatus('');
+}
+function lsubOff() {
+  if (!L.on && !L.ready) return;
+  L.on = false; L.ready = false;
+  $('#wtv-bgsub').classList.remove('on');
+  lsubDetach(); lsubText(''); lsubStatus('');
+  window.api.liveSubsStop();
+}
+async function lsubToggle() {
+  L.on = !L.on;
+  const b = $('#wtv-bgsub'); b.classList.toggle('on', L.on);
+  if (!L.on) return lsubOff();
+  lsubStatus('Пускам AI субтитрите…');
+  const r = await window.api.liveSubsStart({});
+  if (r && r.ready) { L.ready = true; lsubAttach(); }
+}
+if (window.api.liveSubsStart && window.api.on) {
+  $('#wtv-bgsub').classList.remove('hidden');
+  window.api.on('lsub:msg', (m) => {
+    if (!m) return;
+    if (m.status) lsubStatus(L.on ? m.status : '');
+    if (m.ready) { L.ready = true; lsubStatus(''); lsubAttach(); toast('🇧🇬 AI субтитрите са готови. Закъсняват няколко секунди спрямо говора.'); }
+    if (m.cue && L.on) lsubText(m.cue.text);
+    if (m.error) { lsubStatus(m.error); }
+    if (m.stopped) { L.ready = false; lsubDetach(); }
+  });
+  $('#wtv-bgsub').addEventListener('click', (ev) => { ev.stopPropagation(); lsubToggle(); });
+  wv.addEventListener('playing', () => { if (L.on && L.ready && !L.node) lsubAttach(); });
+  wv.addEventListener('emptied', () => { if (L.on) { lsubDetach(); lsubText(''); if (L.ready) window.api.liveSubsReset(); } });
+}
