@@ -12,14 +12,22 @@ const path = require('path');
 const GUIDES_URL = 'https://raw.githubusercontent.com/iptv-org/api/gh-pages/guides.json';
 const INDEX_AGE = 7 * 24 * 3600 * 1000;
 const FILE_AGE = 6 * 3600 * 1000;
+// ограничения на паметта (телефонът ги намалява): колко разчетени файла държим и колко голям файл тегли
+const LIM = { maxFiles: 8, maxBytes: 0, diskCache: true };
+function setLimits(o) { Object.assign(LIM, o || {}); }
 
-function get(url, redirects = 5) {
+function get(url, redirects = 5, limit = 0) {
   return new Promise((resolve, reject) => {
-    https.get(url, { headers: { 'User-Agent': 'Kinoteka', 'Accept-Encoding': 'identity' } }, (res) => {
-      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects > 0) { res.resume(); return resolve(get(new URL(res.headers.location, url).href, redirects - 1)); }
+    https.get(url, { headers: { 'User-Agent': 'Kinoteka', 'Accept-Encoding': 'identity' }, ...(limit ? { maxBytes: limit + 1 } : {}) }, (res) => {
+      if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location && redirects > 0) { res.resume(); return resolve(get(new URL(res.headers.location, url).href, redirects - 1, limit)); }
       const chunks = [];
       res.on('data', c => chunks.push(c));
-      res.on('end', () => res.statusCode === 200 ? resolve(Buffer.concat(chunks)) : reject(new Error('HTTP ' + res.statusCode)));
+      res.on('end', () => {
+        const b = Buffer.concat(chunks);
+        if (res.statusCode !== 200) return reject(new Error('HTTP ' + res.statusCode));
+        if (limit && b.length > limit) return reject(new Error('твърде голям файл'));
+        resolve(b);
+      });
     }).on('error', reject).setTimeout(90000, function () { this.destroy(new Error('timeout')); });
   });
 }
@@ -129,22 +137,28 @@ async function loadFile(dataDir, url) {
   const c = files.get(url);
   if (c && c.t && Date.now() - c.t < FILE_AGE) return c.data;
   if (c && c.p) return c.p;
+  if (c && c.bad && Date.now() - c.bad < FILE_AGE) throw new Error('файлът не става');
   const p = (async () => {
     const cacheDir = path.join(dataDir, 'epg');
     const file = path.join(cacheDir, url.replace(/[^\w.-]+/g, '_'));
     let buf = null;
     try { const st = fs.statSync(file); if (Date.now() - st.mtimeMs < FILE_AGE) buf = fs.readFileSync(file); } catch {}
     if (!buf) {
-      buf = await get(url);
-      try { fs.mkdirSync(cacheDir, { recursive: true }); fs.writeFileSync(file, buf); } catch {}
+      buf = await get(url, 5, LIM.maxBytes);
+      if (LIM.diskCache) try { fs.mkdirSync(cacheDir, { recursive: true }); fs.writeFileSync(file, buf); } catch {}
     }
     const xml = (buf[0] === 0x1f && buf[1] === 0x8b ? zlib.gunzipSync(buf) : buf).toString('utf8');
+    buf = null;
     const data = parseXmltv(xml);
+    files.delete(url);
     files.set(url, { t: Date.now(), data });
+    // най-старите разчетени файлове излизат от паметта
+    let extra = [...files.values()].filter(v => v.t).length - LIM.maxFiles;
+    for (const [k, v] of files) { if (extra <= 0) break; if (v.t && k !== url) { files.delete(k); extra--; } }
     return data;
   })();
   files.set(url, { p });
-  try { return await p; } catch (e) { files.delete(url); throw e; }
+  try { return await p; } catch (e) { if (/голям/.test(e.message)) files.set(url, { bad: Date.now() }); else files.delete(url); throw e; }
 }
 
 const norm = (s) => String(s || '').toLowerCase().replace(/\.[a-z]{2}$/, '').replace(/\b(hd|sd|fhd|uhd|4k|tv)\b/g, '').replace(/[^a-z0-9а-я]+/g, '');
@@ -181,4 +195,4 @@ async function programmes(dataDir, ch) {
 }
 async function forChannel(dataDir, ch) { return pick(await programmes(dataDir, ch), Date.now()); }
 
-module.exports = { forChannel, programmes, episodeNum, parseXmltv, xmltvTime, buildIndex, sourceUrl, norm };
+module.exports = { setLimits, forChannel, programmes, episodeNum, parseXmltv, xmltvTime, buildIndex, sourceUrl, norm };

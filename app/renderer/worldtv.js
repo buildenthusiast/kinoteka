@@ -242,8 +242,8 @@ function wtvNextStage(tok, why) {
   W.timer = setTimeout(() => wtvNextStage(tok, 'Няма картина след дълго чакане.'), how === 'ffmpeg' ? 30000 : 15000);
   if (how === 'hls') {
     // на телефона: по-голям буфер — пускаме малко по-назад от живото, за да има запас при слаб интернет
-    const big = window.api.nativePlayer ? { liveSyncDurationCount: 6, liveMaxLatencyDurationCount: 12, maxBufferLength: 60, maxMaxBufferLength: 120, maxBufferSize: 120 * 1000 * 1000 } : {};
-    const hls = new Hls({ ...big, ...(wtvAdOn() ? { pLoader: adLoaderClass() } : {}), enableWorker: false, lowLatencyMode: false, backBufferLength: 30, manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3 });
+    const big = window.api.nativePlayer ? { liveSyncDurationCount: 5, liveMaxLatencyDurationCount: 10, maxBufferLength: 30, maxMaxBufferLength: 60, maxBufferSize: 60 * 1000 * 1000, backBufferLength: 10 } : {};
+    const hls = new Hls({ ...big, ...(wtvAdOn() ? { pLoader: adLoaderClass() } : {}), enableWorker: false, lowLatencyMode: false, backBufferLength: 30, ...(big.backBufferLength ? { backBufferLength: big.backBufferLength } : {}), manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3 });
     W.hls = hls;
     let recovered = false;
     hls.on(Hls.Events.MANIFEST_PARSED, () => { wv.play().catch(() => {}); });

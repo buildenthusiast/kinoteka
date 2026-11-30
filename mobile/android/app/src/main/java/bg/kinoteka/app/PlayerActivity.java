@@ -90,10 +90,11 @@ public class PlayerActivity extends AppCompatActivity {
         DefaultRenderersFactory rf = new DefaultRenderersFactory(this)
                 .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
                 .setEnableDecoderFallback(true);
-        // по-голям буфер: до 2 минути напред, тръгва след 3 с, а след засичане чака 8 с запас
+        // по-голям буфер: до 90 с напред, но най-много 48 MB в паметта (иначе слабите телефони сриват)
         DefaultLoadControl lc = new DefaultLoadControl.Builder()
-                .setBufferDurationsMs(50000, 120000, 3000, 8000)
-                .setPrioritizeTimeOverSizeThresholds(true)
+                .setBufferDurationsMs(30000, 90000, 2500, 6000)
+                .setTargetBufferBytes(48 * 1024 * 1024)
+                .setPrioritizeTimeOverSizeThresholds(false)
                 .build();
         player = new ExoPlayer.Builder(this, rf).setMediaSourceFactory(msf).setLoadControl(lc).build();
         view.setPlayer(player);
