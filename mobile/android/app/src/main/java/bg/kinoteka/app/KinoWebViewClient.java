@@ -1,6 +1,9 @@
 package bg.kinoteka.app;
 
+import android.app.Activity;
 import android.net.Uri;
+import android.util.Log;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -36,6 +39,15 @@ public class KinoWebViewClient extends BridgeWebViewClient {
             }
         } catch (Exception ignored) { }
         return super.shouldInterceptRequest(view, request);
+    }
+
+    // ако страницата изчерпа паметта и системата я спре, приложението не се затваря, а я зарежда наново
+    @Override
+    public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+        Log.w("Kinoteka", "WebView renderer gone, crashed=" + (detail != null && detail.didCrash()));
+        Activity a = bridge.getActivity();
+        if (a != null) a.runOnUiThread(a::recreate);
+        return true;
     }
 
     private boolean isLocal(String host) {

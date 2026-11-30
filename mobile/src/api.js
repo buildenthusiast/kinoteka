@@ -10,6 +10,8 @@ const store = require('./store');
 const radio = require('../../app/lib/radio');
 const worldtv = require('../../app/lib/worldtv');
 const epg = require('../../app/lib/epg');
+// телефонът има малко памет: най-много 2 разчетени файла с програмата, до 12 MB, без копие в паметта
+epg.setLimits({ maxFiles: 2, maxBytes: 12 * 1024 * 1024, diskCache: false });
 const stremio = require('../../app/lib/stremio');
 const media = require('../../app/lib/media');
 const stations = require('../../app/lib/radio-stations.json');

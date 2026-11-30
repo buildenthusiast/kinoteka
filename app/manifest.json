@@ -2,7 +2,7 @@
  "version": "0.10.0",
  "notes": "World TV: бутон „🏠 HGTV и ремонти“ с още канали за ремонти и имоти + 🇧🇬 AI субтитри на живо в плейъра",
  "files": {
-  "lib/epg.js": "167a85b213057bc5316aedf4ca72456154e49e6b9bb6e931b1554bd6451e0580",
+  "lib/epg.js": "0b5d0f17f4266dc43526cff01df41eaa7cb676048fb8bb7f214e5dbe9263bd71",
   "lib/freetv.js": "71341e852b410ec697d9e8343757da24e8bee4dabd16ec77ebef8098dbbcc560",
   "lib/intro.js": "c6c927630f7bb612032fc290c26e240f05d57c93d1f40cf4117056f7ccd09cb6",
   "lib/livesubs.js": "936f68224bad880f5661b69ecc5bb73ec0893d54cb9eab84f624feaec625c9d3",
@@ -28,6 +28,6 @@
   "renderer/radio.js": "0e0254b4aad2b20af36256eaefd672298c2b600bd66a06ac7f1de9a24f80a8f2",
   "renderer/rec.js": "94dcd6d1af3618c04fc8b8d11ec5184e51ea30685915fc4e0f2b1292e9cc9cd0",
   "renderer/style.css": "14c5be942d204425ffa655bdd10412083b7e9fb054648f4690c34bff2d733877",
-  "renderer/worldtv.js": "bdca7133c7f28ab063b9532ce8995fa3e6ffe92a3ef450e880728895b110bd9d"
+  "renderer/worldtv.js": "7eab0ebfd7e4eae81fdee43f54b4b2272d14593b433c4ce942d0de00d6264e83"
  }
 }

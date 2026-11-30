@@ -1,6 +1,6 @@
 {
   "name": "kinoteka-mobile",
-  "version": "1.0.5",
+  "version": "1.0.6",
   "private": true,
   "description": "Кинотека за Android: Радио, World TV и Онлайн филми (Stremio)",
   "scripts": {
@@ -20,5 +20,5 @@
     "fflate": "^0.8.3",
     "path-browserify": "^1.0.1"
   },
-  "notes": "World TV: нов бутон „🏠 HGTV и ремонти“ — HGTV Италия, Property Brothers, Flipping Nation, Tiny House Nation и още канали за ремонти и имоти."
+  "notes": "Оправени сривовете след минута-две ползване: по-малко памет за програмата на каналите и буфера, а при изчерпана памет приложението се презарежда, вместо да се затвори."
 }
