@@ -438,7 +438,10 @@ function findItem(id) {
   return null;
 }
 
-function curTime() { return P.mode !== 'stream' ? video.currentTime : P.offset + video.currentTime; }
+function curTime() {
+  if (typeof castPos === 'function') { const c = castPos(); if (c != null) return c; }   // гледа се на телевизора
+  return P.mode !== 'stream' ? video.currentTime : P.offset + video.currentTime;
+}
 
 async function play(id, opts = {}) {
   const found = findItem(id);
@@ -497,6 +500,7 @@ async function play(id, opts = {}) {
 }
 
 function load(t) {
+  if (typeof castTakeover === 'function' && castTakeover(t)) return;   // гледа се на телевизора
   $('#spinner').classList.remove('hidden');
   if (P.hls) { try { P.hls.destroy(); } catch {} P.hls = null; }
   if (P.mode === 'hls' && window.Hls && Hls.isSupported()) {
@@ -528,6 +532,7 @@ function load(t) {
 
 function seek(t) {
   t = Math.max(0, Math.min(P.dur ? P.dur - 1 : t, t));
+  if (typeof castSeek === 'function' && castSeek(t)) { updateUI(); return; }
   if (P.mode !== 'stream') video.currentTime = t;
   else load(t);
   renderSubs(t);
@@ -535,7 +540,7 @@ function seek(t) {
 }
 
 video.addEventListener('error', () => {
-  if (!P.media || $('#player').classList.contains('hidden')) return;
+  if (!P.media || $('#player').classList.contains('hidden') || (typeof castOn === 'function' && castOn('vod'))) return;
   const t = curTime();
   if (P.mode === 'hls') return;   // hls.js сам съобщава за грешките си
   if (P.mode === 'direct') { P.mode = 'stream'; return load(t); }
@@ -696,6 +701,7 @@ function shiftSubs(d) {
 
 function closePlayer() {
   saveProgress(true);
+  if (typeof castLeave === 'function') castLeave('vod');
   flushStats(); clearInterval(P.cdTimer);
   if (P.hls) { try { P.hls.destroy(); } catch {} P.hls = null; }
   video.pause(); video.removeAttribute('src'); video.load();

@@ -24,6 +24,7 @@ html = html.replace('<link rel="stylesheet" href="style.css">', '<link rel="styl
 if (!html.includes('<script src="app.js"></script>')) throw new Error('index.html: няма app.js');
 html = html.replace('<script src="app.js"></script>', '<script src="api.js"></script>\n<script src="app.js"></script>');
 html = html.replace('</body>', '<script src="mobile.js"></script>\n</body>');
+html = html.replace('<script src="cast.js"></script>\n', '');   // „Към ТВ“ е само за компютъра
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 
 // 3) api.js: app/lib/*.js с заместители на модулите на Node
