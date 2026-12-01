@@ -107,13 +107,28 @@ function wtvGridHtml() {
 }
 function wtvUpdateGrid() { const g = $('#wtv-grid'); if (g) g.innerHTML = wtvGridHtml(); }
 
+// избраната държава, категория и „★ Любими“ се помнят и след рестарт, докато не ги смениш
+function wtvRestoreFilters() {
+  if (W.restored) return;
+  W.restored = true;
+  const f = (lib.settings && lib.settings.wtvFilter) || {};
+  W.country = f.country || ''; W.cat = f.cat || ''; W.favOnly = !!f.favOnly;
+}
+function wtvSaveFilters() {
+  window.api.setSettings({ wtvFilter: { country: W.country, cat: W.cat, favOnly: W.favOnly } }).then(st => { if (st) lib.settings = st; }).catch(() => {});
+}
+
 function renderWtv() {
   if (!W.data) { wtvLoad(false); return '<h2>🌍 World TV</h2><div class="hint">Тегля списъка с каналите от iptv-org… (първия път може да отнеме няколко секунди)</div>'; }
+  wtvRestoreFilters();
   const all = W.data.channels;
   const count = (key) => { const m = new Map(); for (const c of all) for (const k of key(c)) m.set(k, (m.get(k) || 0) + 1); return m; };
   const countries = [...count(c => [c.country]).entries()].map(([k, n]) => ({ k, n, name: wtvCountry(k) }))
     .sort((a, b) => (b.k === 'BG') - (a.k === 'BG') || (!a.k) - (!b.k) || a.name.localeCompare(b.name, 'bg'));
   const cats = [...count(c => c.groups).entries()].map(([k, n]) => ({ k, n, name: wtvCat(k) })).sort((a, b) => (b.k === 'HomeReno') - (a.k === 'HomeReno') || a.name.localeCompare(b.name, 'bg'));
+  // запазена държава/категория, която вече я няма в списъка — не оставяме празен екран
+  if (W.country && !countries.some(c => c.k === W.country)) W.country = '';
+  if (W.cat && !cats.some(c => c.k === W.cat)) W.cat = '';
   const when = W.data.updated ? new Date(W.data.updated).toLocaleString('bg-BG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
   return `<div class="wtv"><h2>🌍 World TV <small>${all.length} канала от цял свят</small></h2>
     <div class="wtv-bar">
@@ -136,8 +151,8 @@ document.addEventListener('input', (ev) => {
   if (ev.target.id === 'wtv-pq') { W.pq = ev.target.value; wtvSideList(); }
 });
 document.addEventListener('change', (ev) => {
-  if (ev.target.id === 'wtv-country') { W.country = ev.target.value; W.limit = 240; wtvUpdateGrid(); }
-  if (ev.target.id === 'wtv-cat') { W.cat = ev.target.value; W.limit = 240; const hb = $('#wtv-home'); if (hb) hb.classList.toggle('on', W.cat === 'HomeReno'); wtvUpdateGrid(); }
+  if (ev.target.id === 'wtv-country') { W.country = ev.target.value; W.limit = 240; wtvSaveFilters(); wtvUpdateGrid(); }
+  if (ev.target.id === 'wtv-cat') { W.cat = ev.target.value; W.limit = 240; const hb = $('#wtv-home'); if (hb) hb.classList.toggle('on', W.cat === 'HomeReno'); wtvSaveFilters(); wtvUpdateGrid(); }
 });
 async function wtvToggleFav(ch) {
   const f = favs();
@@ -151,8 +166,8 @@ document.addEventListener('click', async (ev) => {
   const d = t.dataset;
   if (d.wtvFav !== undefined) { ev.stopPropagation(); await wtvToggleFav(W.shown[+d.wtvFav]); if (W.favOnly) return wtvUpdateGrid(); const on = favs().has(W.shown[+d.wtvFav].url); t.classList.toggle('on', on); t.textContent = on ? '★' : '☆'; return; }
   if (d.wtvAct === 'more') { W.limit += 480; return wtvUpdateGrid(); }
-  if (d.wtvAct === 'home') { W.cat = W.cat === 'HomeReno' ? '' : 'HomeReno'; W.limit = 240; t.classList.toggle('on', W.cat === 'HomeReno'); const sel = $('#wtv-cat'); if (sel) sel.value = W.cat; return wtvUpdateGrid(); }
-  if (d.wtvAct === 'favs') { W.favOnly = !W.favOnly; t.classList.toggle('on', W.favOnly); W.limit = 240; return wtvUpdateGrid(); }
+  if (d.wtvAct === 'home') { W.cat = W.cat === 'HomeReno' ? '' : 'HomeReno'; W.limit = 240; t.classList.toggle('on', W.cat === 'HomeReno'); const sel = $('#wtv-cat'); if (sel) sel.value = W.cat; wtvSaveFilters(); return wtvUpdateGrid(); }
+  if (d.wtvAct === 'favs') { W.favOnly = !W.favOnly; t.classList.toggle('on', W.favOnly); W.limit = 240; wtvSaveFilters(); return wtvUpdateGrid(); }
   if (d.wtvAct === 'reload') return wtvLoad(true);
   if (d.wtvAct === 'dead') { lib.settings = await window.api.setSettings({ wtvHideDead: !hideDead() }); t.classList.toggle('on', hideDead()); return wtvUpdateGrid(); }
   if (d.wtvR !== undefined) { W.list = wtvRecent(); return wtvOpen(+d.wtvR); }
