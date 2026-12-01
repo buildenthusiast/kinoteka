@@ -15,6 +15,7 @@ const radio = require('./lib/radio');
 const recorder = require('./lib/recorder');
 const stremio = require('./lib/stremio');
 const { LiveSubs } = require('./lib/livesubs');
+const { Caster } = require('./lib/cast');
 const crypto = require('crypto');
 
 let win, server;
@@ -472,6 +473,43 @@ function setupWtvRequests() {
   });
 }
 
+// ---- 📺 Към ТВ (DLNA / Chromecast) ------------------------------------------
+const caster = new Caster({
+  notify, tmpDir: null,
+  getPrefs: () => db.settings,
+  setPrefs: (p) => { Object.assign(db.settings, p); save(); }
+});
+async function castSource(o) {
+  if (o.kind === 'live') {
+    const ch = o.ch || {};
+    const u = worldtv.httpUrl(ch.url);
+    if (!u) return { error: 'Каналът няма адрес.' };
+    return { input: u, live: true, ref: worldtv.httpUrl(ch.referrer) || '', ua: String(ch.ua || '').slice(0, 300), remote: true, info: null, title: String(o.title || '') };
+  }
+  const id = o.id;
+  if (isWeb(id)) {
+    const w = webItems.get(id);
+    if (!w) return { error: 'Видеото не е намерено.' };
+    return { input: w.url, headers: w.headers, remote: true, info: await media.probe(w.url, w.headers), title: String(o.title || w.title || '') };
+  }
+  const file = index.files.get(id);
+  if (!file || !fs.existsSync(file)) return { error: 'Файлът не е намерен.' };
+  return { input: file, info: await media.probe(file), extAudio: scanner.findExternalAudio(file), title: String(o.title || path.basename(file)) };
+}
+ipcMain.handle('cast:discover', async () => { try { return { devices: await caster.discover() }; } catch (e) { return { devices: caster.list(), error: e.message }; } });
+ipcMain.handle('cast:devices', () => caster.list());
+ipcMain.handle('cast:start', async (_e, o) => {
+  try {
+    if (!o || !o.deviceId) return { error: 'Не е избран телевизор.' };
+    const src = await castSource(o);
+    if (!src || src.error) return { error: (src && src.error) || 'Няма какво да пусна.' };
+    return await caster.start({ deviceId: o.deviceId, src, t: +o.t || 0, audio: +o.audio || 0, cues: Array.isArray(o.cues) ? o.cues.slice(0, 20000) : [], subDelay: +o.subDelay || 0 });
+  } catch (e) { return { error: 'Грешка: ' + e.message }; }
+});
+ipcMain.handle('cast:control', (_e, a, v) => caster.control(String(a), v));
+ipcMain.handle('cast:stop', () => caster.stop());
+ipcMain.handle('cast:firewall', () => caster.allowFirewall());
+
 // ---- Радио (radiosbg.com) -------------------------------------------------
 ipcMain.handle('radio:list', () => ({ stations: radio.list() }));
 ipcMain.handle('radio:resolve', async (_e, slug, force) => {
@@ -715,6 +753,7 @@ if (process.env.KINOTEKA_DATA) app.setPath('userData', process.env.KINOTEKA_DATA
 
 app.whenReady().then(async () => {
   load();
+  caster.tmpDir = path.join(DATA(), 'cast-tmp');
   server = await media.startServer({ resolveFile: (id) => isWeb(id) ? webFile(id) : index.files.get(id), resolveImage: imageFor, resolveHeaders: (id) => (webItems.get(id) || {}).headers });
   Menu.setApplicationMenu(null);
   setupWtvRequests();
@@ -748,4 +787,4 @@ app.whenReady().then(async () => {
     setInterval(() => checkUpdate(false), 3 * 3600 * 1000);
   }
 });
-app.on('window-all-closed', () => { liveSubs.stop(); if (server) server.stopAll(); app.quit(); });
+app.on('window-all-closed', () => { liveSubs.stop(); caster.stop(true); if (server) server.stopAll(); app.quit(); });

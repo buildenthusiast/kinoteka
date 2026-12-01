@@ -188,6 +188,8 @@ async function wtvOpen(i) {
   const r = await window.api.wtvPlay(ch);
   if (tok !== W.token) return;
   W.liveUrl = r && r.liveUrl;
+  // гледа се на телевизора — сменяме канала там
+  if (typeof castLive === 'function' && castLive(ch)) { wtvSpin(false); wtvAdUI(); if (!$('#wtv-side').classList.contains('hidden')) wtvSideList(); wtvEpgLoad(ch, tok); return; }
   // ред на опитите: hls.js -> директно от браузъра -> през ffmpeg (като VLC)
   const isHls = /\.m3u8?(\?|#|$)/i.test(ch.url) || !/\.(mp4|webm|mkv|ts|mp3|aac)(\?|#|$)/i.test(ch.url);
   W.stages = [...(isHls && window.Hls && Hls.isSupported() ? ['hls'] : []), 'direct', ...(W.liveUrl ? ['ffmpeg'] : [])];
@@ -366,6 +368,7 @@ function wtvExpand() { $('#wtv-player').classList.remove('mini'); wtvShowControl
 const wtvActive = () => !$('#wtv-player').classList.contains('hidden');
 
 function wtvClose() {
+  if (typeof castLeave === 'function') castLeave('live');
   clearInterval(W.epgT);
   if (window.api.liveSubsStop) lsubOff();
   $('#wtv-player').classList.remove('mini');

@@ -61,5 +61,11 @@ contextBridge.exposeInMainWorld('api', {
   stPrepare: inv('stremio:prepare'),
   radioList: inv('radio:list'),
   radioResolve: inv('radio:resolve'),
+  castDiscover: inv('cast:discover'),
+  castDevices: inv('cast:devices'),
+  castStart: inv('cast:start'),
+  castControl: inv('cast:control'),
+  castStop: inv('cast:stop'),
+  castFirewall: inv('cast:firewall'),
   on: (ch, fn) => { const h = (_e, p) => fn(p); ipcRenderer.on(ch, h); return () => ipcRenderer.off(ch, h); }
 });

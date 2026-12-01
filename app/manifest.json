@@ -1,7 +1,8 @@
 {
- "version": "0.10.0",
- "notes": "World TV: бутон „🏠 HGTV и ремонти“ с още канали за ремонти и имоти + 🇧🇬 AI субтитри на живо в плейъра",
+ "version": "0.11.0",
+ "notes": "📺 Към ТВ: пускане на филми, сериали, онлайн видео и канали на телевизора (DLNA и Chromecast), вкл. стари телевизори (MPEG-2)",
  "files": {
+  "lib/cast.js": "4568ccc421254831008428350977e8eae1c28ea44dadba68cfe341bdb0b875ac",
   "lib/epg.js": "0b5d0f17f4266dc43526cff01df41eaa7cb676048fb8bb7f214e5dbe9263bd71",
   "lib/freetv.js": "71341e852b410ec697d9e8343757da24e8bee4dabd16ec77ebef8098dbbcc560",
   "lib/intro.js": "c6c927630f7bb612032fc290c26e240f05d57c93d1f40cf4117056f7ccd09cb6",
@@ -18,16 +19,17 @@
   "lib/tmdb.js": "587b3f2617b84263f3f1d7e5f40a0c00b008db72330d84443f00e7f28ca13651",
   "lib/updater.js": "35395b02d2fbc63d37f6e2bb9650f90f70a86740cb43bd1ab301cd838709c77b",
   "lib/worldtv.js": "1cf0fdcf8092f6798240ff261aab81a0d800d09eb7b70554ae106f6f3788b1cf",
-  "main.js": "5e46e1465951a079a8ed440e552b45718aee9fa2e50641213fe570a5dcad1bfd",
-  "package.json": "eece08306f7a018d88a2dbf6a10cf891993b9608e08ce31c0438880a8c29b0d1",
-  "preload.js": "e563e478d19037de62b5fcf937e0a7646b6ace46199c9754fc27aa47aff46efa",
-  "renderer/app.js": "ca5638dc974619f4c59e39fa869551976fcf713b3d3cbc19eef5356205af4f6d",
+  "main.js": "dc6a6d4e8af25ef0da1558fd068e619a8be0dfe490a254d4b768d12ecdea4237",
+  "package.json": "621ffad276810ce69165bac6f8d03acfa482100434f6d5506961dd916106b8d2",
+  "preload.js": "c0da7be70f3b41e8c9c6a8d88631345734fdb643c8b37dda169392f49b5a4ea6",
+  "renderer/app.js": "1c44b8f8a6810f6aae71e2e97885a94623deaeb4adc7d788d1b0852a3dbcb29c",
+  "renderer/cast.js": "d52c5354f52a8ad5674c135a5378d5f69fece7fc2a172afd5463950bb71a95c8",
   "renderer/hls.min.js": "cfc70cc9e9fc63d071919e087670abc760c8fd1bc889b88588026e4d22193bbe",
-  "renderer/index.html": "cc19b4487c67d87d0f3ddc7bb566c2bb7ee7bfe0d7c3d8138834e254ad36f8f1",
+  "renderer/index.html": "81df283f9c88b9ff97720e9a2e19c4adf45145770b82b58908c6ff8419c9fcb7",
   "renderer/online.js": "6ce819dae2f0ed3c1bc976bd90ce86e2a499d359d2afd53665d6fae56da40ca7",
   "renderer/radio.js": "0e0254b4aad2b20af36256eaefd672298c2b600bd66a06ac7f1de9a24f80a8f2",
   "renderer/rec.js": "94dcd6d1af3618c04fc8b8d11ec5184e51ea30685915fc4e0f2b1292e9cc9cd0",
-  "renderer/style.css": "14c5be942d204425ffa655bdd10412083b7e9fb054648f4690c34bff2d733877",
-  "renderer/worldtv.js": "7eab0ebfd7e4eae81fdee43f54b4b2272d14593b433c4ce942d0de00d6264e83"
+  "renderer/style.css": "e6537fd5567e95257221a71502dcf8378d3ccb7af7741b3a629e459326206ab4",
+  "renderer/worldtv.js": "3674a0c89ca5f897988c4b0a252402c4daf6f227aa9ccb75720d29f695c8680b"
  }
 }
