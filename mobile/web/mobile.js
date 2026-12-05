@@ -111,6 +111,15 @@
     ra.addEventListener('pause', () => { if (wtvActive()) return; api.native('playback', { on: false }); });
   }
 
+  const radioShowBar = (s) => {
+    R.cur = s; ra.station = s;
+    $('#radio-bar').classList.remove('hidden');
+    document.body.classList.add('radio-on');
+    $('#radio-title').textContent = s.name;
+    $('#radio-logo').innerHTML = s.logo ? `<img src="${esc(s.logo)}" referrerpolicy="no-referrer" data-fallback="remove">` : '📻';
+  };
+  const stations = async () => (R.data || await api.radioList().catch(() => null) || { stations: [] }).stations;
+
   // при отваряне: ако радиото още свири — показваме го; иначе последното радио чака в лентата с ▶
   (async () => {
     if (!ra.native) return;
@@ -118,17 +127,75 @@
     const l = await api.getLibrary().catch(() => null);
     const slug = (st && st.playing && st.slug) || (l && l.settings && l.settings.radioLast);
     if (!slug || R.cur) return;
-    const d = R.data || await api.radioList().catch(() => null);
-    const s = d && d.stations.find(x => x.slug === slug);
+    const s = (await stations()).find(x => x.slug === slug);
     if (!s || R.cur) return;
-    R.cur = s; ra.station = s;
-    $('#radio-bar').classList.remove('hidden');
-    document.body.classList.add('radio-on');
-    $('#radio-title').textContent = s.name;
-    $('#radio-logo').innerHTML = s.logo ? `<img src="${esc(s.logo)}" referrerpolicy="no-referrer" data-fallback="remove">` : '📻';
+    radioShowBar(s);
     if (st && st.playing) { ra.adopt(st.song); radioLive(); } else radioStatus('Натисни ▶ за последното радио');
     radioBarUI();
   })();
+
+  // радиото смени станцията само (бутон от заключения екран, слушалките, колата, будилника)
+  if (ra.native) ra.addEventListener('station', async () => {
+    const s = (await stations()).find(x => x.slug === ra.slugFromNative);
+    if (!s) return;
+    R.token++; clearTimeout(R.timer);
+    radioShowBar(s);
+    radioStatus('Свързвам…'); radioBarUI(); radioUpdateGrid();
+    api.setSettings({ radioLast: s.slug }).then(st => { lib.settings = st; });
+  });
+
+  // списъкът с радиата и любимите — за колата, будилника и „следваща станция“ при заключен екран
+  const sendCatalog = async () => {
+    if (!ra.native) return;
+    const list = await stations();
+    api.native('radioCatalog', { stations: list.map(s => ({ slug: s.slug, name: s.name, logo: s.logo || '', streams: s.streams || [] })), favs: (lib.settings && lib.settings.radioFavs) || [] });
+  };
+  setTimeout(sendCatalog, 1500);
+  const origFav = radioToggleFav;
+  radioToggleFav = async function (slug) { const r = await origFav(slug); sendCatalog(); return r; };
+
+  // ---- будилник с радио ------------------------------------------------------
+  const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Нд'];
+  const pad = (n) => String(n).padStart(2, '0');
+  const alarmText = (a) => {
+    if (!a || !a.on || !a.next) return 'Изключен.';
+    const d = new Date(a.next);
+    return 'Следващото събуждане: ' + d.toLocaleDateString('bg-BG', { weekday: 'long', day: 'numeric', month: 'long' }) + ' в ' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + '.';
+  };
+  const alarmBox = () => `<div class="box" id="alarm-box"><b>⏰ Будилник с радио</b>
+      <div class="hint" style="margin:6px 0 10px">В зададения час телефонът пуска избраното радио със силата на будилника и плавно го усилва. Ако няма интернет, звъни с обикновения звук. Спира се от известието.</div>
+      <div id="alarm-form" class="hint">Зареждам…</div></div>`;
+  const alarmFill = async () => {
+    const box = $('#alarm-form');
+    if (!box) return;
+    if (!ra.native) { box.textContent = 'Само в приложението за телефон.'; return; }
+    const a = (await api.native('alarmGet')) || { on: false, hour: 7, minute: 0, days: 31 };
+    const list = await stations(), f = new Set((lib.settings && lib.settings.radioFavs) || []);
+    const sorted = [...list].sort((x, y) => (f.has(y.slug) - f.has(x.slug)));
+    const sel = a.slug || (R.cur && R.cur.slug) || (lib.settings && lib.settings.radioLast) || '';
+    box.innerHTML = `
+      <label class="chk"><input type="checkbox" id="al-on" ${a.on ? 'checked' : ''}> Включен</label>
+      <div class="actions" style="margin:8px 0"><input type="time" id="al-time" value="${pad(a.hour)}:${pad(a.minute)}">
+        <select id="al-st">${sorted.map(s => `<option value="${esc(s.slug)}" ${s.slug === sel ? 'selected' : ''}>${f.has(s.slug) ? '★ ' : ''}${esc(s.name)}</option>`).join('')}</select></div>
+      <div class="actions al-days">${DAYS.map((d, i) => `<label class="chk"><input type="checkbox" data-al-day="${i}" ${a.days & (1 << i) ? 'checked' : ''}> ${d}</label>`).join('')}</div>
+      <div class="hint">Без отметнат ден — звъни веднъж.</div>
+      <div class="actions" style="margin-top:8px"><button class="primary" data-action="al-save">Запази</button></div>
+      <div class="hint" id="al-next" style="margin-top:6px">${alarmText(a)}</div>`;
+  };
+  const origSettings = renderSettings;
+  renderSettings = function () { setTimeout(alarmFill, 0); return origSettings().replace(/<\/div>\s*$/, alarmBox() + '</div>'); };
+  document.addEventListener('click', async (e) => {
+    if (!e.target.closest('[data-action="al-save"]')) return;
+    const [h, m] = ($('#al-time').value || '07:00').split(':').map(Number);
+    let days = 0;
+    document.querySelectorAll('[data-al-day]').forEach(c => { if (c.checked) days |= 1 << +c.dataset.alDay; });
+    const slug = $('#al-st').value;
+    const s = (await stations()).find(x => x.slug === slug);
+    await sendCatalog();
+    const a = await api.native('alarmSet', { on: $('#al-on').checked, hour: h || 0, minute: m || 0, days, slug, title: s ? s.name : 'Радио' });
+    $('#al-next').textContent = alarmText(a);
+    toast(a && a.on ? alarmText(a) : 'Будилникът е изключен.');
+  });
 
   // ---- бутон „Назад“ на Android ----------------------------------------------
   api.onBack(() => {

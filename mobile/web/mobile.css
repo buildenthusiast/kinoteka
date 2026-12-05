@@ -75,3 +75,7 @@ body.radio-on #view { padding-bottom:84px; }
 #wtv-player.mini { width:min(62vw, 300px); height:auto; aspect-ratio:16/9; right:8px; bottom:calc(var(--nav-h) + var(--bot) + 8px); }
 body.radio-on #wtv-player.mini { bottom:calc(var(--nav-h) + var(--bot) + 76px); }
 #wtv-player.mini #wtv-mini-ctl { opacity:1; }
+/* будилник */
+#alarm-box input[type=time], #alarm-box select { color-scheme: dark; background:#1b1e25; color:inherit; border:1px solid #333a46; border-radius:8px; padding:7px 9px; font:inherit; min-width:0; }
+#alarm-box select { flex:1; }
+#alarm-box .al-days { flex-wrap:wrap; gap:4px 10px; }
