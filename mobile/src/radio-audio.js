@@ -52,6 +52,7 @@ function create() {
       const st = e && e.state;
       if (st === 'meta') { ra.song = e.detail || null; fire('meta'); }
       else if (st === 'next' || st === 'prev') fire(st);
+      else if (st === 'station') { ra.slugFromNative = e.slug; paused = false; ra.song = null; fire('station'); }
       else if (st === 'playing') { if (paused) paused = false; fire('playing'); }
       else if (st === 'waiting') { if (!paused) fire('waiting'); }
       else if (st === 'reconnecting') { if (!paused) { fire('waiting'); fire('reconnecting'); } }

@@ -217,6 +217,36 @@ public class KinoPlugin extends Plugin {
         call.resolve();
     }
 
+    // списъкът с радиата за колата, будилника и „следваща станция“: { stations:[{slug,name,logo,streams}], favs:[slug] }
+    @PluginMethod
+    public void radioCatalog(PluginCall call) {
+        String json = call.getData().toString();
+        RadioService s = RadioService.instance;
+        if (s != null) s.setCatalog(json); else new RadioCatalog(getContext()).save(json);
+        call.resolve();
+    }
+
+    // будилник: { on, hour, minute, days (битове: 0 = пн … 6 = нд; 0 = веднъж), slug, title } -> { next }
+    @PluginMethod
+    public void alarmSet(PluginCall call) {
+        AlarmScheduler.save(getContext(), call.getBoolean("on", false), call.getInt("hour", 7), call.getInt("minute", 0),
+                call.getInt("days", 0), call.getString("slug"), call.getString("title"));
+        alarmGet(call);
+    }
+
+    @PluginMethod
+    public void alarmGet(PluginCall call) {
+        android.content.SharedPreferences p = AlarmScheduler.prefs(getContext());
+        JSObject o = new JSObject();
+        o.put("on", p.getBoolean("on", false));
+        o.put("hour", p.getInt("h", 7));
+        o.put("minute", p.getInt("m", 0));
+        o.put("days", p.getInt("days", 31));
+        o.put("slug", p.getString("slug", null));
+        o.put("next", AlarmScheduler.next(getContext()));
+        call.resolve(o);
+    }
+
     @PluginMethod
     public void radioState(PluginCall call) {
         JSObject o = new JSObject();
