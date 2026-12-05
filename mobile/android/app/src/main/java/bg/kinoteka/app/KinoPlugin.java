@@ -166,6 +166,66 @@ public class KinoPlugin extends Plugin {
         } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
     }
 
+    // ---- радио в родния плейър (RadioService) ----
+    private RadioService.Listener radioListener;
+
+    @Override
+    public void load() {
+        RadioService.listener = radioListener = (state, slug, detail) -> {
+            JSObject o = new JSObject();
+            o.put("state", state);
+            o.put("slug", slug);
+            o.put("detail", detail);
+            notifyListeners("radio", o, true);
+        };
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        if (RadioService.listener == radioListener) RadioService.listener = null;
+        super.handleOnDestroy();
+    }
+
+    @PluginMethod
+    public void radioPlay(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) { call.reject("bad url"); return; }
+        String title = call.getString("title", "Радио"), slug = call.getString("slug", "");
+        RadioService s = RadioService.instance;
+        if (s != null) { s.play(url, title, slug); call.resolve(); return; }
+        Context ctx = getContext();
+        Intent i = new Intent(ctx, RadioService.class).setAction(RadioService.ACTION_PLAY)
+                .putExtra("url", url).putExtra("title", title).putExtra("slug", slug);
+        try {
+            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+            call.resolve();
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    @PluginMethod
+    public void radioStop(PluginCall call) {
+        RadioService s = RadioService.instance;
+        if (s != null) s.stopRadio(false);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void radioVolume(PluginCall call) {
+        float v = Math.max(0f, Math.min(1f, call.getFloat("volume", 1f)));
+        RadioService s = RadioService.instance;
+        if (s != null) s.setVolume(v); else RadioService.volume = v;
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void radioState(PluginCall call) {
+        JSObject o = new JSObject();
+        o.put("playing", RadioService.isPlaying());
+        o.put("slug", RadioService.currentSlug());
+        o.put("song", RadioService.currentSong());
+        call.resolve(o);
+    }
+
     @PluginMethod
     public void requestNotifications(PluginCall call) {
         if (Build.VERSION.SDK_INT >= 33 && getContext().checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {

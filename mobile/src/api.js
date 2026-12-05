@@ -263,6 +263,7 @@ const api = {
   // само за телефона
   // вграденият плейър на Android (ExoPlayer) за потоци, които WebView не пуска
   nativePlayer: async ({ url, title, referrer, ua, headers, hls, startMs }) => {
+    if (window.radioAudio && !window.radioAudio.paused) window.radioAudio.pause();   // филм/телевизия → радиото спира
     if (!native.isNative) return { error: 'Вграденият плейър е само на телефона.' };
     const h = { ...(headers || {}) };
     const ref = worldtv.httpUrl(referrer);
@@ -278,6 +279,8 @@ const api = {
   minimize: () => native.App ? native.App.minimizeApp().catch(() => {}) : null
 };
 window.api = api;
+// радиото на телефона свири в родния плейър (вижте radio-audio.js)
+if (native.isNative) window.radioAudio = require('./radio-audio').create();
 
 // проверка за нова версия при пускане и на всеки 3 часа
 setTimeout(() => checkUpdate(false), 6000);

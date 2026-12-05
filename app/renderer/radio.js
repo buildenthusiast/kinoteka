@@ -5,7 +5,7 @@
 // Използва $, esc, toast, view, render, lib от app.js и norm, latin от worldtv.js.
 // =========================================================================
 const R = { data: null, loading: false, q: '', favOnly: false, list: [], cur: null, streams: [], si: -1, hls: null, timer: null, token: 0 };
-const ra = $('#radio-audio');
+const ra = window.radioAudio || $('#radio-audio');   // на телефона: родният плейър
 
 const rFavs = () => new Set(lib.settings.radioFavs || []);
 
@@ -24,6 +24,7 @@ function radioFilter() {
   const all = R.data ? R.data.stations : [];
   const q = norm(R.q), ql = latin(q), f = rFavs();
   R.list = all.filter(s => (!R.favOnly || f.has(s.slug)) && (!q || s._n.includes(q) || s._n.includes(ql)));
+  if (!q) { const fav = (s) => f.has(s.slug) ? 0 : 1; R.list.sort((a, b) => fav(a) - fav(b)); }   // любимите най-отгоре
   if (q) {
     const starts = (s) => s._n.startsWith(q) || s._n.startsWith(ql) || norm(s.name).replace(/^радио/, '').startsWith(q) ? 0 : 1;
     R.list.sort((a, b) => starts(a) - starts(b));
@@ -135,7 +136,8 @@ function radioNext(tok, why) {
   if (!url) return radioNext(tok, why);
   radioStatus(viaFf ? 'Пробвам през ffmpeg…' : R.si ? 'Пробвам друг адрес…' : 'Свързвам…');
   R.timer = setTimeout(() => radioNext(tok, 'няма звук'), viaFf ? 25000 : 12000);
-  if (!viaFf && /\.m3u8(\?|#|$)/i.test(url) && window.Hls && Hls.isSupported()) {
+  if (ra.native) ra.station = R.cur;
+  if (!viaFf && !ra.native && /\.m3u8(\?|#|$)/i.test(url) && window.Hls && Hls.isSupported()) {
     const hls = new Hls({ enableWorker: false, manifestLoadingMaxRetry: 1, levelLoadingMaxRetry: 2, fragLoadingMaxRetry: 3 });
     R.hls = hls;
     let recovered = false;
@@ -153,7 +155,14 @@ function radioNext(tok, why) {
   }
 }
 
-ra.addEventListener('playing', () => { clearTimeout(R.timer); radioStatus('● НА ЖИВО'); radioBarUI(); });
+const radioLive = () => radioStatus('● НА ЖИВО' + (ra.song ? ' · ' + ra.song : ''));
+ra.addEventListener('playing', () => { clearTimeout(R.timer); radioLive(); radioBarUI(); });
+// само на телефона (родният плейър): песен, прекъсната връзка, разговор, бутони от заключения екран
+ra.addEventListener('meta', () => { if (!ra.paused) radioLive(); });
+ra.addEventListener('reconnecting', () => { if (R.cur) radioStatus('Връзката прекъсна — свързвам отново…'); });
+ra.addEventListener('interrupted', () => { if (R.cur) radioStatus('На пауза заради разговор — ще продължи само'); });
+ra.addEventListener('next', () => radioStep(1));
+ra.addEventListener('prev', () => radioStep(-1));
 ra.addEventListener('waiting', () => { if (R.cur) radioStatus('Зарежда…'); });
 ra.addEventListener('pause', radioBarUI);
 ra.addEventListener('volumechange', () => { radioBarUI(); clearTimeout(R.volT); R.volT = setTimeout(() => window.api.setSettings({ radioVol: ra.volume }).then(st => { lib.settings = st; }), 600); });

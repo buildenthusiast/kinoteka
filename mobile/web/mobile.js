@@ -105,9 +105,30 @@
   };
 
   // ---- радио при загасен екран -----------------------------------------------
-  const ra = $('#radio-audio');
-  ra.addEventListener('playing', () => api.native('playback', { on: true, title: (R.cur && R.cur.name) || 'Радио', text: 'Радио · на живо' }));
-  ra.addEventListener('pause', () => { if (wtvActive()) return; api.native('playback', { on: false }); });
+  // (на телефона радиото свири в родния плейър със собствена услуга — window.radioAudio)
+  if (!ra.native) {
+    ra.addEventListener('playing', () => api.native('playback', { on: true, title: (R.cur && R.cur.name) || 'Радио', text: 'Радио · на живо' }));
+    ra.addEventListener('pause', () => { if (wtvActive()) return; api.native('playback', { on: false }); });
+  }
+
+  // при отваряне: ако радиото още свири — показваме го; иначе последното радио чака в лентата с ▶
+  (async () => {
+    if (!ra.native) return;
+    const st = await api.native('radioState');
+    const l = await api.getLibrary().catch(() => null);
+    const slug = (st && st.playing && st.slug) || (l && l.settings && l.settings.radioLast);
+    if (!slug || R.cur) return;
+    const d = R.data || await api.radioList().catch(() => null);
+    const s = d && d.stations.find(x => x.slug === slug);
+    if (!s || R.cur) return;
+    R.cur = s; ra.station = s;
+    $('#radio-bar').classList.remove('hidden');
+    document.body.classList.add('radio-on');
+    $('#radio-title').textContent = s.name;
+    $('#radio-logo').innerHTML = s.logo ? `<img src="${esc(s.logo)}" referrerpolicy="no-referrer" data-fallback="remove">` : '📻';
+    if (st && st.playing) { ra.adopt(st.song); radioLive(); } else radioStatus('Натисни ▶ за последното радио');
+    radioBarUI();
+  })();
 
   // ---- бутон „Назад“ на Android ----------------------------------------------
   api.onBack(() => {
