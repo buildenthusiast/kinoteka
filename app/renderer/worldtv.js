@@ -31,7 +31,7 @@ function wtvLoad(force) {
   if (force) toast('Тегля списъка с канали…');
   window.api.wtvList(!!force).then(d => {
     W.loading = false;
-    for (const c of d.channels) c._n = norm(c.name + ' ' + (c.tvgId || '').split('.')[0]);
+    for (const c of d.channels) c._n = norm(c.name + ' ' + (c.tvgId || '').split('.')[0] + ' ' + (c.aka || ''));
     W.data = d;
     W.byUrl = new Map(d.channels.map(c => [c.url, c]));
     window.api.wtvHealth().then(h => { W.health = h || {}; if (view.name === 'wtv') wtvUpdateGrid(); });

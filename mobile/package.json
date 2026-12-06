@@ -1,6 +1,6 @@
 {
   "name": "kinoteka-mobile",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "private": true,
   "description": "Кинотека за Android: Радио, World TV и Онлайн филми (Stremio)",
   "scripts": {

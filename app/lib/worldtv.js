@@ -78,7 +78,7 @@ function parse(text) {
 }
 
 // връща { channels, updated, fromCache, error? }
-async function load(dataDir, force = false) { return withPaid(withHome(await loadRaw(dataDir, force))); }
+async function load(dataDir, force = false) { return withPaid(withOfficial(withHome(await loadRaw(dataDir, force)))); }
 async function loadRaw(dataDir, force) {
   const file = path.join(dataDir, 'worldtv.m3u');
   let st = null;
@@ -142,6 +142,25 @@ function withHome(r) {
   }
   for (const c of r.channels) if (!c.home && HOME_NAME.test(c.name) && FAST_HOST.test(hostOf(c.url))) c.home = true;
   for (const c of [...r.channels, ...extra]) if (c.home && !c.groups.includes(HOME_CAT)) c.groups = [HOME_CAT, ...c.groups];
+  return { ...r, channels: [...extra, ...r.channels] };
+}
+
+// ---- безплатни канали от официалните сайтове на телевизиите ----------------------
+// Канали, които ги няма в iptv-org, но телевизията сама ги излъчва безплатно на сайта си.
+// [име, поток, tvg-id, държава, категория, други имена за търсачката, официална страница]
+const OFFICIAL = [
+  ['Евроком', 'https://ektzarevets.invivo.bg/EVROKOM_HD/video.m3u8', 'Evrokom.bg@SD', 'BG', 'General', 'Evrokom Eurocom', 'https://eurocom.bg/live/']
+];
+// други имена на канали, които вече са в списъка (за да се намират и по старото име)
+const AKA = [
+  [/^NOW$/i, 'TR', 'FOX TV Fox Turkiye']
+];
+function withOfficial(r) {
+  if (!r || !Array.isArray(r.channels)) return r;
+  const have = new Set(r.channels.map(c => c.url));
+  const extra = OFFICIAL.filter(([, url]) => !have.has(url)).map(([name, url, tvgId, country, cat, aka, site]) =>
+    ({ name, tvgId, logo: '', groups: [cat], country, quality: '', tags: [], referrer: '', ua: '', url, aka, site }));
+  for (const c of r.channels) for (const [re, country, aka] of AKA) if (c.country === country && re.test(c.name)) c.aka = aka;
   return { ...r, channels: [...extra, ...r.channels] };
 }
 
