@@ -103,6 +103,7 @@ public class KinoPlugin extends Plugin {
             r.put("build", Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode);
         } catch (Exception e) { r.put("version", "0"); }
         r.put("sdk", Build.VERSION.SDK_INT);
+        r.put("store", BuildConfig.SELF_UPDATE ? "github" : "play");
         r.put("insetTop", MainActivity.insetTop);
         r.put("insetBottom", MainActivity.insetBottom);
         call.resolve(r);
@@ -158,7 +159,7 @@ public class KinoPlugin extends Plugin {
         Intent i = new Intent(ctx, PlaybackService.class);
         try {
             if (on) {
-                i.putExtra("title", call.getString("title", "Кинотека"));
+                i.putExtra("title", call.getString("title", getContext().getString(R.string.app_name)));
                 i.putExtra("text", call.getString("text", ""));
                 if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
             } else ctx.stopService(i);
@@ -244,7 +245,22 @@ public class KinoPlugin extends Plugin {
         o.put("days", p.getInt("days", 31));
         o.put("slug", p.getString("slug", null));
         o.put("next", AlarmScheduler.next(getContext()));
+        android.app.AlarmManager am = (android.app.AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+        o.put("exact", Build.VERSION.SDK_INT < 31 || (am != null && am.canScheduleExactAlarms()));
         call.resolve(o);
+    }
+
+    // Отваря настройката „Будилници и напомняния“, за да звъни будилникът точно (нужно в Play версията).
+    @PluginMethod
+    public void alarmExactSettings(PluginCall call) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getContext().getPackageName()))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+            } catch (Exception ignored) { }
+        }
+        call.resolve();
     }
 
     @PluginMethod
@@ -297,6 +313,7 @@ public class KinoPlugin extends Plugin {
     // обновяване: тегли APK от GitHub Releases и отваря инсталатора на Android
     @PluginMethod
     public void installApk(PluginCall call) {
+        if (!BuildConfig.SELF_UPDATE) { call.reject("Обновява се през Google Play"); return; }
         String url = call.getString("url");
         if (url == null || !url.startsWith("https://")) { call.reject("bad url"); return; }
         Context ctx = getContext();

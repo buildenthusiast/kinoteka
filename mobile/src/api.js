@@ -77,6 +77,8 @@ let wtvCache = null;
 // ---- обновления -------------------------------------------------------------
 let updateInfo = null;
 async function checkUpdate(manual) {
+  // Play версията се обновява само през Google Play.
+  if (typeof window !== 'undefined' && window.KINO_STORE === 'play') return { update: false };
   try {
     const cur = await version();
     const r = await updater.check(cur);

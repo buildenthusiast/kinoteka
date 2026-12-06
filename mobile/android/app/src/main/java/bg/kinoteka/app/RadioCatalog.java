@@ -111,7 +111,7 @@ final class RadioCatalog {
         return list.get(((i + dir) % list.size() + list.size()) % list.size());
     }
 
-    MediaItem root() { return folder(ROOT, "Кинотека — радио"); }
+    MediaItem root() { return folder(ROOT, ctx.getString(R.string.app_name) + " — радио"); }
 
     private static MediaItem folder(String id, String title) {
         return new MediaItem.Builder().setMediaId(id).setMediaMetadata(new MediaMetadata.Builder()
