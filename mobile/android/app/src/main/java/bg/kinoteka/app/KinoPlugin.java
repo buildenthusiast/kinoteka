@@ -168,6 +168,10 @@ public class KinoPlugin extends Plugin {
     }
 
     // ---- радио в родния плейър (RadioService) ----
+    // Плейърът (Media3) и сесията се пипат само от главната нишка; методите на плъгина вървят в отделна нишка.
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static void onMain(Runnable r) { if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) r.run(); else MAIN.post(r); }
+
     private RadioService.Listener radioListener;
 
     @Override
@@ -193,7 +197,7 @@ public class KinoPlugin extends Plugin {
         if (url == null || !(url.startsWith("http://") || url.startsWith("https://"))) { call.reject("bad url"); return; }
         String title = call.getString("title", "Радио"), slug = call.getString("slug", "");
         RadioService s = RadioService.instance;
-        if (s != null) { s.play(url, title, slug); call.resolve(); return; }
+        if (s != null) { onMain(() -> s.play(url, title, slug)); call.resolve(); return; }
         Context ctx = getContext();
         Intent i = new Intent(ctx, RadioService.class).setAction(RadioService.ACTION_PLAY)
                 .putExtra("url", url).putExtra("title", title).putExtra("slug", slug);
@@ -206,7 +210,7 @@ public class KinoPlugin extends Plugin {
     @PluginMethod
     public void radioStop(PluginCall call) {
         RadioService s = RadioService.instance;
-        if (s != null) s.stopRadio(false);
+        if (s != null) onMain(() -> s.stopRadio(false));
         call.resolve();
     }
 
@@ -214,7 +218,7 @@ public class KinoPlugin extends Plugin {
     public void radioVolume(PluginCall call) {
         float v = Math.max(0f, Math.min(1f, call.getFloat("volume", 1f)));
         RadioService s = RadioService.instance;
-        if (s != null) s.setVolume(v); else RadioService.volume = v;
+        if (s != null) onMain(() -> s.setVolume(v)); else RadioService.volume = v;
         call.resolve();
     }
 
@@ -223,7 +227,7 @@ public class KinoPlugin extends Plugin {
     public void radioCatalog(PluginCall call) {
         String json = call.getData().toString();
         RadioService s = RadioService.instance;
-        if (s != null) s.setCatalog(json); else new RadioCatalog(getContext()).save(json);
+        if (s != null) onMain(() -> s.setCatalog(json)); else new RadioCatalog(getContext()).save(json);
         call.resolve();
     }
 
