@@ -1,6 +1,6 @@
 {
   "name": "kinoteka-mobile",
-  "version": "1.1.2",
+  "version": "1.1.4",
   "private": true,
   "description": "Кинотека за Android: Радио, World TV и Онлайн филми (Stremio)",
   "scripts": {
@@ -20,5 +20,5 @@
     "fflate": "^0.8.3",
     "path-browserify": "^1.0.1"
   },
-  "notes": "Версия за Google Play (BE Stream): само радио и World TV. Будилникът пита за точния час, ако е нужно."
+  "notes": "Диема Спорт 1, 2 и 3 в World TV (България, Спорт): отварят официалния Diema Xtra, където влизаш с абонамента си"
 }
