@@ -9,6 +9,7 @@ const native = require('./native');
 const store = require('./store');
 const radio = require('../../app/lib/radio');
 const worldtv = require('../../app/lib/worldtv');
+const myPl = require('../../app/lib/myplaylists');
 const epg = require('../../app/lib/epg');
 // телефонът има малко памет: най-много 2 разчетени файла с програмата, до 12 MB, без копие в паметта
 epg.setLimits({ maxFiles: 2, maxBytes: 12 * 1024 * 1024, diskCache: false });
@@ -226,6 +227,11 @@ const api = {
   wtvHealth: async () => { await ready; return worldtv.known(DATA); },
   wtvMark: async ({ url, ok }) => { await ready; return worldtv.mark(DATA, String(url), !!ok); },
   wtvEpg: async (ch) => { try { await ready; return await epg.forChannel(DATA, ch || {}); } catch { return null; } },
+  myPlList: async () => { await ready; return myPl.list(DATA); },
+  myPlAdd: async (o) => { await ready; return myPl.add(DATA, o || {}); },
+  myPlRefresh: async (id) => { await ready; return myPl.refresh(DATA, String(id)); },
+  myPlRemove: async (id) => { await ready; return myPl.remove(DATA, String(id)); },
+  myPlRename: async (id, name) => { await ready; return myPl.rename(DATA, String(id), name); },
 
   // записи — няма на телефона
   recState: async () => ({ recs: [], rules: [], upcoming: [], once: [], dir: '' }),

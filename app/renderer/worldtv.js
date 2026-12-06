@@ -3,7 +3,7 @@
 // WORLD TV — каналите от iptv-org, пускани в програмата (hls.js, а при нужда през ffmpeg)
 // Използва $, esc, toast, view, render, lib и isFs от app.js.
 // =========================================================================
-const W = { data: null, loading: false, q: '', country: '', cat: '', favOnly: false, limit: 240, list: [], shown: [], health: {}, byUrl: new Map(), deadHidden: 0, cur: -1, hls: null, stage: 0, timer: null, token: 0 };
+const W = { data: null, loading: false, q: '', country: '', cat: '', favOnly: false, limit: 240, list: [], shown: [], health: {}, byUrl: new Map(), deadHidden: 0, mine: false, mineCh: [], mineLists: [], minePl: '', cur: -1, hls: null, stage: 0, timer: null, token: 0 };
 
 const WTV_CAT = { Animation: 'Анимация', Auto: 'Авто', Business: 'Бизнес', Classic: 'Класика', Comedy: 'Комедия', Cooking: 'Кулинария', Culture: 'Култура',
   Documentary: 'Документални', Education: 'Образование', Entertainment: 'Развлекателни', Family: 'Семейни', General: 'Общи', Kids: 'Детски', Legislative: 'Парламент',
@@ -33,7 +33,8 @@ function wtvLoad(force) {
     W.loading = false;
     for (const c of d.channels) c._n = norm(c.name + ' ' + (c.tvgId || '').split('.')[0] + ' ' + (c.aka || ''));
     W.data = d;
-    W.byUrl = new Map(d.channels.map(c => [c.url, c]));
+    wtvIndex();
+    wtvMineLoad();
     window.api.wtvHealth().then(h => { W.health = h || {}; if (view.name === 'wtv') wtvUpdateGrid(); });
     if (d.error && !d.channels.length) toast('Не мога да изтегля списъка с канали: ' + d.error, 6000);
     else if (d.error && force) toast('Не мога да обновя списъка — показвам запазения.', 5000);
@@ -43,8 +44,68 @@ function wtvLoad(force) {
   }).catch(e => { W.loading = false; toast('Грешка: ' + e.message); });
 }
 
+// ---- „Мои плейлисти“: .m3u/.m3u8 и потоци, добавени от потребителя ------------
+function wtvIndex() { W.byUrl = new Map([...(W.data ? W.data.channels : []), ...W.mineCh].map(c => [c.url, c])); }
+function wtvMineLoad() {
+  if (!window.api.myPlList) return Promise.resolve();
+  return window.api.myPlList().then(r => {
+    W.mineLists = (r && r.lists) || [];
+    W.mineCh = (r && r.channels) || [];
+    for (const c of W.mineCh) c._n = norm(c.name + ' ' + (c.tvgId || '').split('.')[0] + ' ' + (c.mineName || ''));
+    if (W.minePl && !W.mineLists.some(l => l.id === W.minePl)) W.minePl = '';
+    wtvIndex();
+    if (view.name === 'wtv' && W.mine) render();
+    if (view.name === 'rec') recFormChannels();
+  }).catch(() => {});
+}
+const wtvBase = () => W.mine ? W.mineCh.filter(c => !W.minePl || c.mine === W.minePl) : (W.data ? W.data.channels : []);
+function wtvMineHtml() {
+  const when = (t) => t ? new Date(t).toLocaleString('bg-BG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  const chips = W.mineLists.map(l => `<div class="mypl-item${W.minePl === l.id ? ' on' : ''}${l.error ? ' err' : ''}" title="${esc([l.url || l.file, l.updated ? 'обновена ' + when(l.updated) : '', l.error ? 'последна грешка: ' + l.error : ''].filter(Boolean).join('\n'))}">
+      <button class="mypl-name" data-wtv-act="mypl-pick" data-id="${esc(l.id)}">${l.stream ? '📡' : l.url ? '🔗' : '📄'} ${esc(l.name)} <small>${l.stream ? 'поток' : l.count + ' канала'}</small></button>
+      ${l.url && !l.stream ? `<button data-wtv-act="mypl-refresh" data-id="${esc(l.id)}" title="Изтегли наново от адреса">⟳</button>` : ''}
+      <button data-wtv-act="mypl-remove" data-id="${esc(l.id)}" title="Махни">✕</button></div>`).join('');
+  const mobile = !!window.api.nativePlayer;
+  return `<div class="mypl">
+    <div class="mypl-add">
+      <input id="mypl-url" type="url" placeholder="Адрес на плейлиста (.m3u / .m3u8) или на поток: https://…" autocomplete="off">
+      <input id="mypl-name" type="text" placeholder="Име (по желание)" autocomplete="off">
+      <button class="primary" data-wtv-act="mypl-add">＋ Добави</button>
+      <button data-wtv-act="mypl-file">📄 От файл…</button>
+      <input id="mypl-file" type="file" ${mobile ? '' : 'accept=".m3u,.m3u8,audio/x-mpegurl,audio/mpegurl,application/vnd.apple.mpegurl,application/x-mpegurl"'} hidden>
+    </div>
+    ${chips ? `<div class="mypl-list">${chips}</div>` : ''}
+    <div class="hint">Добави свой списък с канали (.m3u / .m3u8) по адрес или от файл, или адрес на един поток — както във VLC. Пазят се в програмата; плейлистите по адрес се обновяват с ⟳.
+      Програмата не идва с готови списъци — добавяй само такива, които имаш право да гледаш.</div>
+  </div>`;
+}
+async function wtvMineAdd(o) {
+  toast(o.url ? 'Проверявам адреса…' : 'Чета файла…');
+  let r;
+  try { r = await window.api.myPlAdd(o); } catch (e) { r = { error: e.message }; }
+  if (!r || r.error) return toast((r && r.error) || 'Неуспешно добавяне.', 6000);
+  toast(r.count > 1 ? `Добавена: ${r.count} канала.` : 'Добавено.');
+  W.minePl = r.id; W.limit = 240;
+  const u = $('#mypl-url'), n = $('#mypl-name'); if (u) u.value = ''; if (n) n.value = '';
+  await wtvMineLoad();
+}
+document.addEventListener('change', (ev) => {
+  if (ev.target.id !== 'mypl-file') return;
+  const f = ev.target.files && ev.target.files[0];
+  ev.target.value = '';
+  if (!f) return;
+  if (f.size > 20 * 1024 * 1024) return toast('Файлът е твърде голям (над 20 MB).', 5000);
+  const rd = new FileReader();
+  rd.onload = () => wtvMineAdd({ text: String(rd.result || ''), fileName: f.name, name: ($('#mypl-name') || {}).value || '' });
+  rd.onerror = () => toast('Не мога да прочета файла.', 5000);
+  rd.readAsText(f);
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key === 'Enter' && (ev.target.id === 'mypl-url' || ev.target.id === 'mypl-name') && $('#mypl-url').value.trim()) { ev.preventDefault(); wtvMineAdd({ url: $('#mypl-url').value.trim(), name: $('#mypl-name').value }); }
+}, true);
+
 function wtvFilter() {
-  const all = W.data ? W.data.channels : [];
+  const all = wtvBase();
   const q = norm(W.q), ql = latin(q), f = favs(), hd = hideDead(), kids = kidsOnly();
   W.deadHidden = 0;
   W.shown = all.filter(c => {
@@ -75,7 +136,7 @@ function wtvCard(c, i, f, attr = 'data-wtv-i') {
 }
 function wtvRecent() { return (lib.settings.wtvRecent || []).map(u => W.byUrl.get(u)).filter(c => c && (!kidsOnly() || c.groups.some(g => KIDS_CATS.includes(g)))); }
 function wtvRecentHtml() {
-  if (W.q || W.country || W.cat || W.favOnly) return '';
+  if (W.q || W.country || W.cat || W.favOnly || W.mine) return '';
   const r = wtvRecent(); if (!r.length) return '';
   return `<h3 class="wtv-h">🕒 Наскоро гледани</h3><div class="wtv-row-recent">${r.map((c, i) => wtvCard(c, i, null, 'data-wtv-r')).join('')}</div>`;
 }
@@ -98,7 +159,7 @@ async function wtvCheckVisible() {
 function wtvGridHtml() {
   const list = wtvFilter(), f = favs();
   const dead = W.deadHidden ? ` · ${W.deadHidden} неработещи са скрити` : '';
-  if (!list.length) return wtvRecentHtml() + `<div class="empty">${W.favOnly && !favs().size ? 'Нямаш любими канали още — натисни ☆ на някой канал.' : 'Няма канали с тези филтри.'}${dead}</div>`;
+  if (!list.length) return wtvRecentHtml() + `<div class="empty">${W.mine && !W.mineLists.length ? 'Още нямаш свои плейлисти — добави адрес или файл отгоре.' : W.favOnly && !favs().size ? 'Нямаш любими канали още — натисни ☆ на някой канал.' : 'Няма канали с тези филтри.'}${dead}</div>`;
   const shown = list.slice(0, W.limit);
   setTimeout(wtvCheckVisible, 50);
   return wtvRecentHtml() + `<div class="wtv-count">${list.length} канала${list.length > shown.length ? ` · показани ${shown.length}` : ''}${dead}</div>
@@ -112,16 +173,16 @@ function wtvRestoreFilters() {
   if (W.restored) return;
   W.restored = true;
   const f = (lib.settings && lib.settings.wtvFilter) || {};
-  W.country = f.country || ''; W.cat = f.cat || ''; W.favOnly = !!f.favOnly;
+  W.country = f.country || ''; W.cat = f.cat || ''; W.favOnly = !!f.favOnly; W.mine = !!f.mine;
 }
 function wtvSaveFilters() {
-  window.api.setSettings({ wtvFilter: { country: W.country, cat: W.cat, favOnly: W.favOnly } }).then(st => { if (st) lib.settings = st; }).catch(() => {});
+  window.api.setSettings({ wtvFilter: { country: W.country, cat: W.cat, favOnly: W.favOnly, mine: W.mine } }).then(st => { if (st) lib.settings = st; }).catch(() => {});
 }
 
 function renderWtv() {
   if (!W.data) { wtvLoad(false); return '<h2>🌍 World TV</h2><div class="hint">Тегля списъка с каналите от iptv-org… (първия път може да отнеме няколко секунди)</div>'; }
   wtvRestoreFilters();
-  const all = W.data.channels;
+  const all = wtvBase();
   const count = (key) => { const m = new Map(); for (const c of all) for (const k of key(c)) m.set(k, (m.get(k) || 0) + 1); return m; };
   const countries = [...count(c => [c.country]).entries()].map(([k, n]) => ({ k, n, name: wtvCountry(k) }))
     .sort((a, b) => (b.k === 'BG') - (a.k === 'BG') || (!a.k) - (!b.k) || a.name.localeCompare(b.name, 'bg'));
@@ -130,18 +191,19 @@ function renderWtv() {
   if (W.country && !countries.some(c => c.k === W.country)) W.country = '';
   if (W.cat && !cats.some(c => c.k === W.cat)) W.cat = '';
   const when = W.data.updated ? new Date(W.data.updated).toLocaleString('bg-BG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
-  return `<div class="wtv"><h2>🌍 World TV <small>${all.length} канала от цял свят</small></h2>
+  return `<div class="wtv"><h2>🌍 World TV <small>${W.mine ? `Мои плейлисти · ${all.length} канала` : `${all.length} канала от цял свят`}</small></h2>
     <div class="wtv-bar">
       <input id="wtv-q" type="search" placeholder="Търси канал по име…" value="${esc(W.q)}" autocomplete="off">
-      <select id="wtv-country"><option value="">Всички държави</option>${countries.map(c => `<option value="${esc(c.k)}"${c.k === W.country ? ' selected' : ''}>${esc(c.name)} (${c.n})</option>`).join('')}</select>
+      <select id="wtv-country"><option value="">Всички държави</option>${countries.map(c => `<option value="${esc(c.k)}"${c.k && c.k === W.country ? ' selected' : ''}>${esc(c.name)} (${c.n})</option>`).join('')}</select>
       <select id="wtv-cat"><option value="">Всички категории</option>${cats.map(c => `<option value="${esc(c.k)}"${c.k === W.cat ? ' selected' : ''}>${esc(c.name)} (${c.n})</option>`).join('')}</select>
-      <button id="wtv-home" class="${W.cat === 'HomeReno' ? 'on' : ''}" data-wtv-act="home" title="HGTV и още канали за ремонти, имоти и дом">🏠 HGTV и ремонти</button>
+      ${W.mine ? '' : `<button id="wtv-home" class="${W.cat === 'HomeReno' ? 'on' : ''}" data-wtv-act="home" title="HGTV и още канали за ремонти, имоти и дом">🏠 HGTV и ремонти</button>`}
+      <button id="wtv-mine" class="${W.mine ? 'on' : ''}" data-wtv-act="mine" title="Твои плейлисти .m3u / .m3u8 и потоци, добавени по адрес или от файл">📂 Мои плейлисти</button>
       <button id="wtv-favs" class="${W.favOnly ? 'on' : ''}" data-wtv-act="favs">★ Любими</button>
       <button class="${hideDead() ? 'on' : ''}" data-wtv-act="dead" title="Каналите се проверяват на заден план; неработещите (или спрени за България) се скриват за 24 часа">🚫 Скрий неработещите</button>
       <button data-wtv-act="reload" title="Изтегли списъка наново">⟳ Обнови</button>
     </div>
-    <div class="hint">Публичен списък с безплатни канали (iptv-org), обновен ${esc(when)}. Каналите са от външни сървъри — някои може да не работят, да са спрени в България или да вървят само в определени часове.
-      В плейъра: <b>Page Up / Page Down</b> — друг канал, <b>L</b> — списък с каналите, <b>F</b> — цял екран, <b>Esc</b> или <b>←</b> — смалява канала в ъгъла, за да разглеждаш менюто, без да спира.</div>
+    ${W.mine ? wtvMineHtml() : `<div class="hint">Публичен списък с безплатни канали (iptv-org), обновен ${esc(when)}. Каналите са от външни сървъри — някои може да не работят, да са спрени в България или да вървят само в определени часове.
+      В плейъра: <b>Page Up / Page Down</b> — друг канал, <b>L</b> — списък с каналите, <b>F</b> — цял екран, <b>Esc</b> или <b>←</b> — смалява канала в ъгъла, за да разглеждаш менюто, без да спира.</div>`}
     <div id="wtv-grid">${wtvGridHtml()}</div></div>`;
 }
 
@@ -168,7 +230,13 @@ document.addEventListener('click', async (ev) => {
   if (d.wtvAct === 'more') { W.limit += 480; return wtvUpdateGrid(); }
   if (d.wtvAct === 'home') { W.cat = W.cat === 'HomeReno' ? '' : 'HomeReno'; W.limit = 240; t.classList.toggle('on', W.cat === 'HomeReno'); const sel = $('#wtv-cat'); if (sel) sel.value = W.cat; wtvSaveFilters(); return wtvUpdateGrid(); }
   if (d.wtvAct === 'favs') { W.favOnly = !W.favOnly; t.classList.toggle('on', W.favOnly); W.limit = 240; wtvSaveFilters(); return wtvUpdateGrid(); }
-  if (d.wtvAct === 'reload') return wtvLoad(true);
+  if (d.wtvAct === 'reload') return W.mine ? wtvMineLoad().then(() => toast('Списъкът е обновен.')) : wtvLoad(true);
+  if (d.wtvAct === 'mine') { W.mine = !W.mine; W.limit = 240; W.cat = ''; W.country = ''; wtvSaveFilters(); return render(); }
+  if (d.wtvAct === 'mypl-add') { const u = $('#mypl-url').value.trim(); if (!u) { $('#mypl-url').focus(); return toast('Въведи адрес или избери файл.'); } return wtvMineAdd({ url: u, name: $('#mypl-name').value }); }
+  if (d.wtvAct === 'mypl-file') return $('#mypl-file').click();
+  if (d.wtvAct === 'mypl-pick') { W.minePl = W.minePl === d.id ? '' : d.id; W.limit = 240; return render(); }
+  if (d.wtvAct === 'mypl-refresh') { toast('Тегля плейлистата…'); const r = await window.api.myPlRefresh(d.id); toast(r && r.error ? 'Не мога да я обновя: ' + r.error : `Обновена: ${r.count} канала.`, r && r.error ? 6000 : 3000); return wtvMineLoad(); }
+  if (d.wtvAct === 'mypl-remove') { const l = W.mineLists.find(x => x.id === d.id); if (!l || !confirm(`Да махна ли „${l.name}“?`)) return; await window.api.myPlRemove(d.id); if (W.minePl === d.id) W.minePl = ''; await wtvMineLoad(); return render(); }
   if (d.wtvAct === 'dead') { lib.settings = await window.api.setSettings({ wtvHideDead: !hideDead() }); t.classList.toggle('on', hideDead()); return wtvUpdateGrid(); }
   // платените (Диема Спорт) не се пускат тук — отварят официалния сайт; в плейъра се прескачат
   const pick = (arr, i) => {

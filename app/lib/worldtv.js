@@ -233,4 +233,4 @@ async function check(dataDir, chans) {
 function known(dataDir) { const h = healthLoad(dataDir), out = {}; for (const k in h) out[k] = h[k].ok; return out; }
 function mark(dataDir, url, ok) { const h = healthLoad(dataDir); h[url] = { ok, t: Date.now() }; healthSave(); }
 
-module.exports = { parse, load, withHome, HOME, HOME_CAT, countryOf, httpUrl, check, known, mark, PLAYLIST_URL };
+module.exports = { get, parse, load, withHome, HOME, HOME_CAT, countryOf, httpUrl, check, known, mark, PLAYLIST_URL };

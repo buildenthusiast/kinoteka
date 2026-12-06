@@ -9,6 +9,7 @@ const intro = require('./lib/intro');
 const opensubs = require('./lib/opensubs');
 const updater = require('./lib/updater');
 const worldtv = require('./lib/worldtv');
+const myPl = require('./lib/myplaylists');
 const epg = require('./lib/epg');
 const subsync = require('./lib/subsync');
 const radio = require('./lib/radio');
@@ -440,6 +441,12 @@ ipcMain.handle('wtv:play', (_e, ch) => {
   const q = new URLSearchParams({ k: server.token, u, ref: wtvHdr.referrer, ua: wtvHdr.ua });
   return { liveUrl: `${server.base}/live?${q}` };   // резервен път през ffmpeg
 });
+// „Мои плейлисти“ — добавени от потребителя .m3u/.m3u8 (по адрес или от файл) и единични потоци
+ipcMain.handle('mypl:list', () => myPl.list(DATA()));
+ipcMain.handle('mypl:add', (_e, o) => myPl.add(DATA(), o || {}));
+ipcMain.handle('mypl:refresh', (_e, id) => myPl.refresh(DATA(), String(id)));
+ipcMain.handle('mypl:remove', (_e, id) => myPl.remove(DATA(), String(id)));
+ipcMain.handle('mypl:rename', (_e, id, name) => myPl.rename(DATA(), String(id), name));
 ipcMain.handle('wtv:check', (_e, chans) => worldtv.check(DATA(), Array.isArray(chans) ? chans.slice(0, 200) : []));
 ipcMain.handle('wtv:health', () => worldtv.known(DATA()));
 ipcMain.handle('wtv:mark', (_e, { url, ok }) => worldtv.mark(DATA(), String(url), !!ok));
