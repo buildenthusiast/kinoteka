@@ -8,18 +8,26 @@
   document.body.classList.add('mobile');
 
   // ---- раздели долу -------------------------------------------------------
-  const TABS = { online: ['🍿', 'Филми'], wtv: ['🌍', 'World TV'], radio: ['📻', 'Радио'], settings: ['⚙️', 'Настройки'] };
+  // Play версията (BE Stream) е без онлайн филми и без самообновяване.
+  const PLAY = window.KINO_STORE === 'play';
+  const TABS = PLAY
+    ? { wtv: ['🌍', 'World TV'], radio: ['📻', 'Радио'], settings: ['⚙️', 'Настройки'] }
+    : { online: ['🍿', 'Филми'], wtv: ['🌍', 'World TV'], radio: ['📻', 'Радио'], settings: ['⚙️', 'Настройки'] };
+  const HOME = PLAY ? 'radio' : 'online';
   const nav = $('#nav');
+  if (PLAY) { const b = nav.querySelector('[data-view="online"]'); if (b) b.remove(); }
   for (const [v, [ic, label]] of Object.entries(TABS)) {
     const b = nav.querySelector(`[data-view="${v}"]`);
     if (b) { b.innerHTML = `<span class="ic">${ic}</span><span>${label}</span>`; nav.appendChild(b); }
   }
   const last = localStorage.getItem('kino-tab');
-  view = { name: TABS[last] ? last : 'online' };
+  view = { name: TABS[last] ? last : HOME };
   nav.addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b && TABS[b.dataset.view]) localStorage.setItem('kino-tab', b.dataset.view); }, true);
 
-  // няма локална библиотека: „Начало“ води към онлайн филмите
-  renderHome = function () { view = { name: 'online' }; return renderOnline(); };
+  // няма локална библиотека: „Начало“ води към онлайн филмите (в Play версията — към радиото)
+  renderHome = PLAY
+    ? function () { view = { name: 'radio' }; return renderRadio(); }
+    : function () { view = { name: 'online' }; return renderOnline(); };
 
   // ---- настройки: същите като на компютъра, без папки/TMDB/OpenSubtitles ----
   renderSettings = function () {
@@ -27,15 +35,17 @@
     api.version().then(v => { const el = $('#app-ver'); if (el) el.textContent = v; });
     return `<div class="settings"><h2>Настройки</h2>
     ${profilesBox()}
-    <div class="box"><b>Обновления</b>
+    ${PLAY ? `<div class="box"><b>Версия</b>
+      <div class="hint" style="margin:6px 0 10px"><span style="color:#f5b323;font-weight:700">BE</span> Stream <span id="app-ver"></span>. Обновява се през Google Play.</div></div>`
+    : `<div class="box"><b>Обновления</b>
       <div class="hint" style="margin:6px 0 10px">Приложението само проверява в GitHub за нова версия при пускане и на всеки 3 часа и предлага да я инсталира. Версия: <span id="app-ver"></span></div>
-      <div class="actions"><button data-action="check-update">↻ Провери сега</button></div></div>
+      <div class="actions"><button data-action="check-update">↻ Провери сега</button></div></div>`}
     <div class="box"><b>Плейър</b>
       <label class="chk"><input type="checkbox" id="auto-next" ${s.autoNext ? 'checked' : ''}> Пускай следващия епизод автоматично</label>
       <label class="chk"><input type="checkbox" id="prefer-bg" ${s.preferBg !== false ? 'checked' : ''}> Предпочитай български звук; ако няма — български субтитри</label>
       <label class="chk">Размер на субтитрите <input type="range" id="sub-size" min="60" max="180" step="10" value="${s.subSize || 100}"> <span id="sub-size-v">${s.subSize || 100}%</span></label></div>
     <div class="box"><b>Телефон</b>
-      <div class="hint" style="margin:6px 0 10px">Радиото и телевизията продължават и при загасен екран — тогава в лентата горе стои известие „Кинотека“. На Android 13 и по-нови трябва да разрешиш известията.</div>
+      <div class="hint" style="margin:6px 0 10px">Радиото и телевизията продължават и при загасен екран — тогава в лентата горе стои известие на приложението. На Android 13 и по-нови трябва да разрешиш известията.</div>
       <div class="actions"><button data-action="notif">🔔 Разреши известията</button></div></div>
     </div>`;
   };
@@ -180,10 +190,15 @@
       <div class="actions al-days">${DAYS.map((d, i) => `<label class="chk"><input type="checkbox" data-al-day="${i}" ${a.days & (1 << i) ? 'checked' : ''}> ${d}</label>`).join('')}</div>
       <div class="hint">Без отметнат ден — звъни веднъж.</div>
       <div class="actions" style="margin-top:8px"><button class="primary" data-action="al-save">Запази</button></div>
-      <div class="hint" id="al-next" style="margin-top:6px">${alarmText(a)}</div>`;
+      <div class="hint" id="al-next" style="margin-top:6px">${alarmText(a)}</div>
+      ${a.exact === false ? `<div class="hint" style="margin-top:8px">За да звъни точно в часа, разреши „Будилници и напомняния“ за приложението.</div>
+      <div class="actions"><button data-action="al-exact">⏰ Разреши точния час</button></div>` : ''}`;
   };
   const origSettings = renderSettings;
   renderSettings = function () { setTimeout(alarmFill, 0); return origSettings().replace(/<\/div>\s*$/, alarmBox() + '</div>'); };
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-action="al-exact"]')) api.native('alarmExactSettings');
+  });
   document.addEventListener('click', async (e) => {
     if (!e.target.closest('[data-action="al-save"]')) return;
     const [h, m] = ($('#al-time').value || '07:00').split(':').map(Number);
@@ -207,7 +222,7 @@
       if (!$('#wtv-side').classList.contains('hidden')) return wtvToggleSide();
       return wtvMinimize();
     }
-    if (view.name === 'odetail') { view = { name: 'online' }; return render(); }
+    if (!PLAY && view.name === 'odetail') { view = { name: 'online' }; return render(); }
     if (view.name === 'online' && O.panel === 'addons') { O.panel = 'browse'; return render(); }
     api.minimize();   // към началния екран — радиото продължава
   });

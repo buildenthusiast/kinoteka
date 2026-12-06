@@ -36,7 +36,7 @@ public class PlaybackService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         Notification n = new NotificationCompat.Builder(this, CH)
                 .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(title == null || title.isEmpty() ? "Кинотека" : title)
+                .setContentTitle(title == null || title.isEmpty() ? getString(R.string.app_name) : title)
                 .setContentText(text == null || text.isEmpty() ? "Свири" : text)
                 .setContentIntent(pi)
                 .setOngoing(true)

@@ -64,7 +64,7 @@ jobs:
         working-directory: mobile/android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleGithubRelease bundlePlayRelease --no-daemon --stacktrace
 
       - name: Име на файла
         id: v
@@ -73,13 +73,17 @@ jobs:
           NOTES=$(node -p "require('./package.json').notes || ''")
           echo "version=$VER" >> "$GITHUB_OUTPUT"
           { echo "notes<<EOF"; echo "$NOTES"; echo "EOF"; } >> "$GITHUB_OUTPUT"
-          cp android/app/build/outputs/apk/release/app-release.apk "Kinoteka-$VER.apk"
-          ls -la "Kinoteka-$VER.apk"
+          cp android/app/build/outputs/apk/github/release/app-github-release.apk "Kinoteka-$VER.apk"
+          # BE Stream за ръчно качване в Google Play Console (без онлайн филми и без самообновяване).
+          cp android/app/build/outputs/bundle/playRelease/app-play-release.aab "BEStream-play-$VER.aab"
+          ls -la "Kinoteka-$VER.apk" "BEStream-play-$VER.aab"
 
       - uses: actions/upload-artifact@v4
         with:
           name: Kinoteka-${{ steps.v.outputs.version }}-apk
-          path: mobile/Kinoteka-${{ steps.v.outputs.version }}.apk
+          path: |
+            mobile/Kinoteka-${{ steps.v.outputs.version }}.apk
+            mobile/BEStream-play-${{ steps.v.outputs.version }}.aab
           if-no-files-found: error
 
       - name: Издание в GitHub Releases
@@ -95,4 +99,4 @@ jobs:
             exit 0
           fi
           printf '%s\n\nИнсталиране: отвори този файл на телефона (Android) и разреши инсталиране от непознат източник. Следващите версии приложението предлага само.\n' "$NOTES" > notes.txt
-          gh release create "$TAG" "Kinoteka-$VER.apk" --target "$GITHUB_SHA" --title "Кинотека за Android $VER" --notes-file notes.txt
+          gh release create "$TAG" "Kinoteka-$VER.apk" "BEStream-play-$VER.aab" --target "$GITHUB_SHA" --title "Кинотека за Android $VER" --notes-file notes.txt

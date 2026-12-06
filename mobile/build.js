@@ -14,6 +14,9 @@ fs.mkdirSync(OUT, { recursive: true });
 // 1) интерфейсът на компютърната версия — без промени
 for (const f of ['app.js', 'worldtv.js', 'rec.js', 'radio.js', 'online.js', 'style.css', 'hls.min.js', 'hls.LICENSE.txt']) fs.copyFileSync(R(f), path.join(OUT, f));
 for (const f of ['mobile.js', 'mobile.css']) fs.copyFileSync(path.join(ROOT, 'web', f), path.join(OUT, f));
+// store.js казва коя версия е: github (по подразбиране). Play версията го подменя с
+// android/app/src/play/assets/public/store.js (без онлайн филми и без самообновяване).
+fs.writeFileSync(path.join(OUT, 'store.js'), "window.KINO_STORE = 'github';\n");
 
 // 2) index.html: същият, с мобилни стилове и window.api преди app.js
 let html = fs.readFileSync(R('index.html'), 'utf8');
@@ -22,7 +25,7 @@ html = html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, `<meta h
 html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">');
 html = html.replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css">\n<link rel="stylesheet" href="mobile.css">');
 if (!html.includes('<script src="app.js"></script>')) throw new Error('index.html: няма app.js');
-html = html.replace('<script src="app.js"></script>', '<script src="api.js"></script>\n<script src="app.js"></script>');
+html = html.replace('<script src="app.js"></script>', '<script src="store.js"></script>\n<script src="api.js"></script>\n<script src="app.js"></script>');
 html = html.replace('</body>', '<script src="mobile.js"></script>\n</body>');
 fs.writeFileSync(path.join(OUT, 'index.html'), html);
 

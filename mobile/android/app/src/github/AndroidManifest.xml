@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Само за GitHub версията: самообновяване и точен будилник без допълнително разрешение.
+     Google Play забранява REQUEST_INSTALL_PACKAGES за самообновяване и пази USE_EXACT_ALARM за същински будилници. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+</manifest>

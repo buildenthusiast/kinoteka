@@ -34,6 +34,22 @@ android {
             }
         }
     }
+    // Две версии от един код: github („Кинотека“ — APK със самообновяване и онлайн филми, за теб и приятели)
+    // и play („BE Stream“ — AAB за Google Play: само радио и World TV, без самообновяване и без Stremio).
+    flavorDimensions += "store"
+    productFlavors {
+        github {
+            dimension "store"
+            buildConfigField "boolean", "SELF_UPDATE", "true"
+        }
+        play {
+            dimension "store"
+            buildConfigField "boolean", "SELF_UPDATE", "false"
+        }
+    }
+    buildFeatures {
+        buildConfig true
+    }
     buildTypes {
         release {
             signingConfig kinoKs ? signingConfigs.release : signingConfigs.debug
