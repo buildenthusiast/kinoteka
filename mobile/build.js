@@ -16,7 +16,10 @@ for (const f of ['app.js', 'worldtv.js', 'rec.js', 'radio.js', 'online.js', 'sty
 for (const f of ['mobile.js', 'mobile.css']) fs.copyFileSync(path.join(ROOT, 'web', f), path.join(OUT, f));
 // store.js казва коя версия е: github (по подразбиране). Play версията го подменя с
 // android/app/src/play/assets/public/store.js (без онлайн филми и без самообновяване).
-fs.writeFileSync(path.join(OUT, 'store.js'), "window.KINO_STORE = 'github';\n");
+fs.writeFileSync(path.join(OUT, 'store.js'), "window.KINO_STORE = 'github';\n" +
+  "// BE Stream стил: виолетов акцент, злато само за знака BE.\n" +
+  "document.documentElement.style.setProperty('--accent', '#a78bfa');\n" +
+  "document.documentElement.style.setProperty('--accent2', '#7c5cf0');\n");
 
 // 2) index.html: същият, с мобилни стилове и window.api преди app.js
 let html = fs.readFileSync(R('index.html'), 'utf8');

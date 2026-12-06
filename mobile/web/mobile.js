@@ -69,7 +69,7 @@
     b.disabled = true; b.textContent = 'Тегля…';
     const r = await api.installUpdate();
     b.disabled = false; b.textContent = 'Инсталирай';
-    if (r && r.needPermission) return toast('Разреши „Инсталиране на непознати приложения“ за Кинотека, върни се и натисни „Инсталирай“ пак.', 8000);
+    if (r && r.needPermission) return toast('Разреши „Инсталиране на непознати приложения“ за BE Stream, върни се и натисни „Инсталирай“ пак.', 8000);
     if (r && r.error) return toast('Не успях да изтегля обновлението: ' + r.error, 6000);
   };
   api.onNative('updateProgress', (p) => { if (p && p.pct >= 0) $('#update-restart').textContent = `Тегля… ${p.pct}%`; });
