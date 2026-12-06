@@ -78,7 +78,7 @@ function parse(text) {
 }
 
 // връща { channels, updated, fromCache, error? }
-async function load(dataDir, force = false) { return withPaid(withOfficial(withHome(await loadRaw(dataDir, force)))); }
+async function load(dataDir, force = false) { return withPaid(withSportBG(withOfficial(withHome(await loadRaw(dataDir, force))))); }
 async function loadRaw(dataDir, force) {
   const file = path.join(dataDir, 'worldtv.m3u');
   let st = null;
@@ -164,6 +164,28 @@ function withOfficial(r) {
   return { ...r, channels: [...extra, ...r.channels] };
 }
 
+// ---- спорт на български -------------------------------------------------------------
+// Единственият безплатен и законен спортен канал на български е БНТ 3 (обществената телевизия,
+// безплатно по ефира и на tv.bnt.bg/bnt3, само от България). iptv-org го води като „общ“, затова тук
+// се слага и в категория Спорт. Каналите на БНТ се намират и като „БНТ“ на кирилица.
+const BNT_AKA = { 'BNT1.bg': 'БНТ 1', 'BNT2.bg': 'БНТ 2', 'BNT3.bg': 'БНТ 3 спорт', 'BNT4.bg': 'БНТ 4' };
+const BNT_SITE = { 'BNT1.bg': 'https://tv.bnt.bg/bnt1', 'BNT2.bg': 'https://tv.bnt.bg/bnt2', 'BNT3.bg': 'https://tv.bnt.bg/bnt3', 'BNT4.bg': 'https://tv.bnt.bg/bnt4' };
+// Платените спортни канали (Диема Спорт, Max Sport, RING, Vivacom Arena) нямат безплатен законен поток.
+// Адресите им в iptv-org са чужди препредавания без лиценз, затова не се показват.
+const PAY_SPORT_BG = /^(DiemaSport\d?|MaxSport\d?|RING|VivacomArena|NovaSport)\.bg(@|$)/i;
+function withSportBG(r) {
+  if (!r || !Array.isArray(r.channels)) return r;
+  const channels = r.channels.filter(c => !(c.country === 'BG' && PAY_SPORT_BG.test(c.tvgId || '')));
+  for (const c of channels) {
+    const key = String(c.tvgId || '').split('@')[0];
+    if (!BNT_AKA[key]) continue;
+    c.aka = [c.aka, BNT_AKA[key]].filter(Boolean).join(' ');
+    c.site = c.site || BNT_SITE[key];
+    if (key === 'BNT3.bg' && !c.groups.includes('Sports')) c.groups = ['Sports', ...c.groups];
+  }
+  return { ...r, channels };
+}
+
 // ---- платени канали с официален сайт ----------------------------------------------
 // Диема Спорт 1/2/3 нямат законен безплатен поток. Показват се в БГ списъка, но не се пускат
 // в програмата: натискането отваря официалната услуга Diema Xtra, където се влиза с абонамент.
@@ -233,4 +255,4 @@ async function check(dataDir, chans) {
 function known(dataDir) { const h = healthLoad(dataDir), out = {}; for (const k in h) out[k] = h[k].ok; return out; }
 function mark(dataDir, url, ok) { const h = healthLoad(dataDir); h[url] = { ok, t: Date.now() }; healthSave(); }
 
-module.exports = { parse, load, withHome, HOME, HOME_CAT, countryOf, httpUrl, check, known, mark, PLAYLIST_URL };
+module.exports = { parse, load, withHome, withSportBG, HOME, HOME_CAT, countryOf, httpUrl, check, known, mark, PLAYLIST_URL };
