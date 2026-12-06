@@ -1,6 +1,6 @@
 {
- "version": "0.10.3",
- "notes": "Нови канали в World TV, България: Евроком (официален безплатен поток) и Диема Спорт 1, 2 и 3 (отварят Diema Xtra с абонамент). Турският NOW се намира и като FOX TV",
+ "version": "0.10.4",
+ "notes": "БНТ 3 е и в категория Спорт (единственият безплатен спортен канал на български); БНТ се търси и на кирилица. Махнати са нелицензираните препредавания на Max Sport, RING, Vivacom Arena и Диема Спорт",
  "files": {
   "lib/epg.js": "0b5d0f17f4266dc43526cff01df41eaa7cb676048fb8bb7f214e5dbe9263bd71",
   "lib/freetv.js": "71341e852b410ec697d9e8343757da24e8bee4dabd16ec77ebef8098dbbcc560",
@@ -17,9 +17,9 @@
   "lib/subsync.js": "4e87ef55d0cb016d75c3cb8a8f31f2842bad7e053b8cb11cf24cc2b52959a120",
   "lib/tmdb.js": "587b3f2617b84263f3f1d7e5f40a0c00b008db72330d84443f00e7f28ca13651",
   "lib/updater.js": "35395b02d2fbc63d37f6e2bb9650f90f70a86740cb43bd1ab301cd838709c77b",
-  "lib/worldtv.js": "e63578faf35b8cd7e5a533b8d067a28265ccb9128da90a669463db636c41864a",
+  "lib/worldtv.js": "781488065478f9f9e62d243fa5df385aaed8661429c46e950b583dc3e3d00d3a",
   "main.js": "5e46e1465951a079a8ed440e552b45718aee9fa2e50641213fe570a5dcad1bfd",
-  "package.json": "b73b14d73531d3bde7cfd76a7aab2229e709498b8cc3f8b2dace26442a3966b3",
+  "package.json": "0dd617fe097cb4baa5a48d64780bd2fe294e14d1724af5feb272326582c38e13",
   "preload.js": "e563e478d19037de62b5fcf937e0a7646b6ace46199c9754fc27aa47aff46efa",
   "renderer/app.js": "ca5638dc974619f4c59e39fa869551976fcf713b3d3cbc19eef5356205af4f6d",
   "renderer/hls.min.js": "cfc70cc9e9fc63d071919e087670abc760c8fd1bc889b88588026e4d22193bbe",
