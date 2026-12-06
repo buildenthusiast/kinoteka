@@ -1,6 +1,6 @@
 {
- "version": "0.10.1",
- "notes": "World TV помни избраната държава, категория и ★ Любими, докато не ги смениш",
+ "version": "0.10.2",
+ "notes": "Диема Спорт 1, 2 и 3 в World TV (България, Спорт): отварят официалния Diema Xtra, където влизаш с абонамента си",
  "files": {
   "lib/epg.js": "0b5d0f17f4266dc43526cff01df41eaa7cb676048fb8bb7f214e5dbe9263bd71",
   "lib/freetv.js": "71341e852b410ec697d9e8343757da24e8bee4dabd16ec77ebef8098dbbcc560",
@@ -17,17 +17,17 @@
   "lib/subsync.js": "4e87ef55d0cb016d75c3cb8a8f31f2842bad7e053b8cb11cf24cc2b52959a120",
   "lib/tmdb.js": "587b3f2617b84263f3f1d7e5f40a0c00b008db72330d84443f00e7f28ca13651",
   "lib/updater.js": "35395b02d2fbc63d37f6e2bb9650f90f70a86740cb43bd1ab301cd838709c77b",
-  "lib/worldtv.js": "1cf0fdcf8092f6798240ff261aab81a0d800d09eb7b70554ae106f6f3788b1cf",
+  "lib/worldtv.js": "946495ca4470e37221eada7025ecff1cfc69b2a7f1a879ec1b62069308cfb0c4",
   "main.js": "5e46e1465951a079a8ed440e552b45718aee9fa2e50641213fe570a5dcad1bfd",
-  "package.json": "fa8888d109a486e68434fec5073e57f1d945bb1e184f996b795df9ce6ede9563",
+  "package.json": "5e9de79e01a0c4700c5b4331d73dbcbff88876669312ccc02b13d9d8a5edcb6e",
   "preload.js": "e563e478d19037de62b5fcf937e0a7646b6ace46199c9754fc27aa47aff46efa",
   "renderer/app.js": "ca5638dc974619f4c59e39fa869551976fcf713b3d3cbc19eef5356205af4f6d",
   "renderer/hls.min.js": "cfc70cc9e9fc63d071919e087670abc760c8fd1bc889b88588026e4d22193bbe",
   "renderer/index.html": "cc19b4487c67d87d0f3ddc7bb566c2bb7ee7bfe0d7c3d8138834e254ad36f8f1",
   "renderer/online.js": "6ce819dae2f0ed3c1bc976bd90ce86e2a499d359d2afd53665d6fae56da40ca7",
   "renderer/radio.js": "016dec7e71bdfd7137843082860bdcd459f08b3f21fe10f64107ba1d75ac39a4",
-  "renderer/rec.js": "94dcd6d1af3618c04fc8b8d11ec5184e51ea30685915fc4e0f2b1292e9cc9cd0",
+  "renderer/rec.js": "242fc900186e4fb2c26ae27e135d65df78af6e6cfae76e6d75b960927fd2dc99",
   "renderer/style.css": "14c5be942d204425ffa655bdd10412083b7e9fb054648f4690c34bff2d733877",
-  "renderer/worldtv.js": "d30aa60f1ac3a31e79a51040f05b0123a5141ff500fa798f3ceee166c8f1cb93"
+  "renderer/worldtv.js": "e46eb1e9948df9a0456abc641325e2c7494f016cae926cf10a20b234a331e601"
  }
 }

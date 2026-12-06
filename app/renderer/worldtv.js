@@ -66,7 +66,7 @@ function wtvFilter() {
 function wtvCard(c, i, f, attr = 'data-wtv-i') {
   const sub = [wtvCountry(c.country), c.groups.map(wtvCat).join(', ')].filter(Boolean).join(' · ');
   const badges = [c.quality, ...c.tags.map(t => /geo/i.test(t) ? '🌍 само в някои държави' : /24\/7/i.test(t) ? 'не денонощно' : t)].filter(Boolean);
-  return `<div class="wtv-card${W.health[c.url] === false ? ' dead' : ''}" ${attr}="${i}" data-url="${esc(c.url)}" title="${esc(c.name)}">
+  return `<div class="wtv-card${W.health[c.url] === false ? ' dead' : ''}${c.external ? ' paid' : ''}" ${attr}="${i}" data-url="${esc(c.url)}" title="${esc(c.name)}">
     <div class="wtv-logo">${c.logo ? `<img src="${esc(c.logo)}" loading="lazy" referrerpolicy="no-referrer" data-fallback="hide">` : ''}<span>${esc(c.name.slice(0, 2).toUpperCase())}</span></div>
     <div class="wtv-meta"><div class="t">${esc(c.name)}</div><div class="s">${esc(sub)}</div>${badges.length ? `<div class="b">${badges.map(b => `<i>${esc(b)}</i>`).join('')}</div>` : ''}</div>
     ${attr === 'data-wtv-i' ? `<button class="wtv-star${f.has(c.url) ? ' on' : ''}" data-wtv-fav="${i}" title="Любим">${f.has(c.url) ? '★' : '☆'}</button>` : ''}
@@ -170,8 +170,14 @@ document.addEventListener('click', async (ev) => {
   if (d.wtvAct === 'favs') { W.favOnly = !W.favOnly; t.classList.toggle('on', W.favOnly); W.limit = 240; wtvSaveFilters(); return wtvUpdateGrid(); }
   if (d.wtvAct === 'reload') return wtvLoad(true);
   if (d.wtvAct === 'dead') { lib.settings = await window.api.setSettings({ wtvHideDead: !hideDead() }); t.classList.toggle('on', hideDead()); return wtvUpdateGrid(); }
-  if (d.wtvR !== undefined) { W.list = wtvRecent(); return wtvOpen(+d.wtvR); }
-  if (d.wtvI !== undefined) { W.list = W.shown.slice(); return wtvOpen(+d.wtvI); }
+  // платените (Диема Спорт) не се пускат тук — отварят официалния сайт; в плейъра се прескачат
+  const pick = (arr, i) => {
+    const ch = arr[i];
+    if (ch && ch.external) { window.api.openExternal(ch.url.split('#')[0]); toast(`${ch.name} е платен канал — отварям Diema Xtra, влез с абонамента си.`, 6000); return; }
+    W.list = arr.filter(c => !c.external); return wtvOpen(W.list.indexOf(ch));
+  };
+  if (d.wtvR !== undefined) return pick(wtvRecent(), +d.wtvR);
+  if (d.wtvI !== undefined) return pick(W.shown, +d.wtvI);
 });
 
 // ---- плейър --------------------------------------------------------------

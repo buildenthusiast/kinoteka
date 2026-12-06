@@ -78,7 +78,7 @@ function parse(text) {
 }
 
 // връща { channels, updated, fromCache, error? }
-async function load(dataDir, force = false) { return withHome(await loadRaw(dataDir, force)); }
+async function load(dataDir, force = false) { return withPaid(withHome(await loadRaw(dataDir, force))); }
 async function loadRaw(dataDir, force) {
   const file = path.join(dataDir, 'worldtv.m3u');
   let st = null;
@@ -145,6 +145,22 @@ function withHome(r) {
   return { ...r, channels: [...extra, ...r.channels] };
 }
 
+// ---- платени канали с официален сайт ----------------------------------------------
+// Диема Спорт 1/2/3 нямат законен безплатен поток. Показват се в БГ списъка, но не се пускат
+// в програмата: натискането отваря официалната услуга Diema Xtra, където се влиза с абонамент.
+const DIEMA_XTRA = 'https://diemaxtra.nova.bg/';
+const PAID = [
+  ['Диема Спорт', 'DiemaSport.bg@SD', 'diema-sport'],
+  ['Диема Спорт 2', 'DiemaSport2.bg@SD', 'diema-sport-2'],
+  ['Диема Спорт 3', 'DiemaSport3.bg@SD', 'diema-sport-3']
+];
+function withPaid(r) {
+  if (!r || !Array.isArray(r.channels)) return r;
+  const paid = PAID.map(([name, tvgId, key]) => ({ name, tvgId, logo: '', groups: ['Sports'], country: 'BG', quality: '', tags: ['абонамент · Diema Xtra'],
+    referrer: '', ua: '', url: DIEMA_XTRA + '#' + key, external: true }));
+  return { ...r, channels: [...paid, ...r.channels] };
+}
+
 // ---- проверка дали каналът отговаря (за скриване на мъртвите) -----------------
 // Резултатите се пазят 24 часа. „Мъртъв“ = грешка/отказ (вкл. 403 — най-често блокиран за държавата).
 const HEALTH_AGE = 24 * 3600 * 1000;
@@ -188,7 +204,7 @@ function probe(ch) {
 // chans: [{url, ua, referrer}] -> { url: true/false }
 async function check(dataDir, chans) {
   const h = healthLoad(dataDir), out = {}, todo = [];
-  for (const c of chans) { const u = httpUrl(c.url); if (!u) continue; if (h[u]) out[u] = h[u].ok; else todo.push({ ...c, url: u }); }
+  for (const c of chans) { const u = httpUrl(c.url); if (!u) continue; if (u.startsWith(DIEMA_XTRA)) { out[u] = true; continue; } if (h[u]) out[u] = h[u].ok; else todo.push({ ...c, url: u }); }
   let i = 0;
   const worker = async () => { while (i < todo.length) { const c = todo[i++]; const ok = await probe(c); h[c.url] = { ok, t: Date.now() }; out[c.url] = ok; } };
   await Promise.all(Array.from({ length: 10 }, worker));

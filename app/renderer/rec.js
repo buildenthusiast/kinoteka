@@ -93,7 +93,7 @@ function recFormChannels() {
   if (!sel || !W.data) return;
   const cur = sel.value;
   const seen = new Set(), opts = [];
-  const add = (url, grp) => { const c = W.byUrl.get(url); if (c && !seen.has(url)) { seen.add(url); opts.push({ c, grp }); } };
+  const add = (url, grp) => { const c = W.byUrl.get(url); if (c && !c.external && !seen.has(url)) { seen.add(url); opts.push({ c, grp }); } };
   if (W.list[W.cur]) add(W.list[W.cur].url, 'Сега');
   for (const u of lib.settings.wtvFavs || []) add(u, 'Любими');
   for (const u of lib.settings.wtvRecent || []) add(u, 'Наскоро гледани');
