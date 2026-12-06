@@ -1,6 +1,6 @@
 {
- "version": "0.10.3",
- "notes": "Нови канали в World TV, България: Евроком (официален безплатен поток) и Диема Спорт 1, 2 и 3 (отварят Diema Xtra с абонамент). Турският NOW се намира и като FOX TV",
+ "version": "0.11.0",
+ "notes": "World TV → 📂 Мои плейлисти: добавяне на свои .m3u / .m3u8 плейлисти (по адрес или от файл) и единични потоци",
  "files": {
   "lib/epg.js": "0b5d0f17f4266dc43526cff01df41eaa7cb676048fb8bb7f214e5dbe9263bd71",
   "lib/freetv.js": "71341e852b410ec697d9e8343757da24e8bee4dabd16ec77ebef8098dbbcc560",
@@ -8,6 +8,7 @@
   "lib/livesubs.js": "936f68224bad880f5661b69ecc5bb73ec0893d54cb9eab84f624feaec625c9d3",
   "lib/livesubs.py": "3c57873e66dbecb798183eb52395d125d7069912f910f557c6ec1fab6ff38eb4",
   "lib/media.js": "ec3afd2598b83f0cbf21ff148a33a4c9170133ecc10c005671342d553fc673f4",
+  "lib/myplaylists.js": "f306871173e1f8c41aa0fdeac9a4cffa20af8fe5bcfe5bdfd229428a8f13053f",
   "lib/opensubs.js": "b1992ab8b9993242fa051fd8f578b748351da47bafd11b9cdd2bbc0920717768",
   "lib/radio-stations.json": "029938305726560b4feb2acfe9ec5d057482d2966f052ebd61ebc23eaa6693cc",
   "lib/radio.js": "ae098aba540b0f971ccb88f5698b53fe61cc488e063b800a4e31c7f2d9c79c17",
@@ -17,17 +18,17 @@
   "lib/subsync.js": "4e87ef55d0cb016d75c3cb8a8f31f2842bad7e053b8cb11cf24cc2b52959a120",
   "lib/tmdb.js": "587b3f2617b84263f3f1d7e5f40a0c00b008db72330d84443f00e7f28ca13651",
   "lib/updater.js": "35395b02d2fbc63d37f6e2bb9650f90f70a86740cb43bd1ab301cd838709c77b",
-  "lib/worldtv.js": "e63578faf35b8cd7e5a533b8d067a28265ccb9128da90a669463db636c41864a",
-  "main.js": "5e46e1465951a079a8ed440e552b45718aee9fa2e50641213fe570a5dcad1bfd",
-  "package.json": "b73b14d73531d3bde7cfd76a7aab2229e709498b8cc3f8b2dace26442a3966b3",
-  "preload.js": "e563e478d19037de62b5fcf937e0a7646b6ace46199c9754fc27aa47aff46efa",
+  "lib/worldtv.js": "23b63f67c174703e46fcbab9c3dca12ff3d7d9d0eeb98bb58d18324e85e00454",
+  "main.js": "30700c2a5d28e7f21b7a19ee1a5c81fdb24a2f2e6c4ee33f51a46539db51ece9",
+  "package.json": "621ffad276810ce69165bac6f8d03acfa482100434f6d5506961dd916106b8d2",
+  "preload.js": "9ea8873a5b97d6bd6b94326246bd4a1715127a9671f278bde9f9e7ea0990de01",
   "renderer/app.js": "ca5638dc974619f4c59e39fa869551976fcf713b3d3cbc19eef5356205af4f6d",
   "renderer/hls.min.js": "cfc70cc9e9fc63d071919e087670abc760c8fd1bc889b88588026e4d22193bbe",
   "renderer/index.html": "cc19b4487c67d87d0f3ddc7bb566c2bb7ee7bfe0d7c3d8138834e254ad36f8f1",
   "renderer/online.js": "6ce819dae2f0ed3c1bc976bd90ce86e2a499d359d2afd53665d6fae56da40ca7",
   "renderer/radio.js": "016dec7e71bdfd7137843082860bdcd459f08b3f21fe10f64107ba1d75ac39a4",
   "renderer/rec.js": "242fc900186e4fb2c26ae27e135d65df78af6e6cfae76e6d75b960927fd2dc99",
-  "renderer/style.css": "14c5be942d204425ffa655bdd10412083b7e9fb054648f4690c34bff2d733877",
-  "renderer/worldtv.js": "39ba03066678d22d87664a4fe17c4150528bdac798e31bcfd2962fca06fd203f"
+  "renderer/style.css": "0c5ad03419143f9ef21d82b94f962a3c1780a7777b7b086884b0b55ef2b8352e",
+  "renderer/worldtv.js": "f08fd301a28c684d231d1dd768dc1b7baa9cd53993ee1706062ec9679f38f1f4"
  }
 }

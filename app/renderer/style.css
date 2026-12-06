@@ -336,3 +336,19 @@ button.small { padding:3px 8px; font-size:12px; }
 #wtv-player.mini #wtv-lsub-st { display:none; }
 #wtv-bgsub { font-size:12px; }
 #wtv-bgsub.on { box-shadow:inset 0 0 0 1px #3fbf6f; color:#7fe0a3; }
+/* World TV — „Мои плейлисти“ */
+.mypl { margin-bottom:14px; }
+.mypl-add { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.mypl-add input[type=url], .mypl-add input[type=text] { background:var(--panel); border:1px solid var(--line); color:var(--text); border-radius:10px; padding:9px 12px; font:inherit; outline:none; }
+.mypl-add input[type=url] { flex:1; min-width:260px; max-width:560px; }
+.mypl-add input[type=text] { width:200px; }
+.mypl-add input:focus { border-color:var(--accent); }
+.mypl-list { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+.mypl-item { display:flex; align-items:center; background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+.mypl-item.on { border-color:var(--accent); }
+.mypl-item.err .mypl-name small { color:#e86a6a; }
+.mypl-item button { background:none; border:none; border-radius:0; padding:7px 9px; }
+.mypl-item .mypl-name { font-weight:500; }
+.mypl-item.on .mypl-name { color:var(--accent); }
+.mypl-item .mypl-name small { color:var(--mute); margin-left:4px; font-weight:400; }
+.mypl .hint { color:var(--mute); font-size:12px; line-height:1.6; max-width:900px; }

@@ -79,3 +79,4 @@ body.radio-on #wtv-player.mini { bottom:calc(var(--nav-h) + var(--bot) + 76px); 
 #alarm-box input[type=time], #alarm-box select { color-scheme: dark; background:#1b1e25; color:inherit; border:1px solid #333a46; border-radius:8px; padding:7px 9px; font:inherit; min-width:0; }
 #alarm-box select { flex:1; }
 #alarm-box .al-days { flex-wrap:wrap; gap:4px 10px; }
+.mypl-add input[type=url], .mypl-add input[type=text] { flex:1 1 100% !important; min-width:0 !important; max-width:none !important; width:auto !important; }
