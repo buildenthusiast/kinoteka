@@ -53,8 +53,11 @@ android {
     buildTypes {
         release {
             signingConfig kinoKs ? signingConfigs.release : signingConfigs.debug
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8: смалява и оптимизира кода (Google Play го изисква при DEX над 10 MB).
+            // mapping.txt влиза в AAB-то, така че Play Console показва четими сривове.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
