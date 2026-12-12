@@ -21,6 +21,8 @@ concurrency:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      HAS_PLAY: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
     defaults:
       run:
         working-directory: mobile
@@ -87,6 +89,7 @@ jobs:
           if-no-files-found: error
 
       - name: Издание в GitHub Releases
+        id: rel
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.key.outputs.signed == '1'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -100,3 +103,16 @@ jobs:
           fi
           printf '%s\n\nИнсталиране: отвори този файл на телефона (Android) и разреши инсталиране от непознат източник. Следващите версии приложението предлага само.\n' "$NOTES" > notes.txt
           gh release create "$TAG" "Kinoteka-$VER.apk" "BEStream-play-$VER.aab" --target "$GITHUB_SHA" --title "Кинотека за Android $VER" --notes-file notes.txt
+          echo "created=1" >> "$GITHUB_OUTPUT"
+
+      # Качване на BE Stream в Google Play (Internal testing), само при ново издание.
+      # Нужен е секретът PLAY_SERVICE_ACCOUNT_JSON. Към Production пускаш ръчно от Play Console.
+      - name: Google Play (Internal testing)
+        if: steps.rel.outputs.created == '1' && env.HAS_PLAY == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: bg.kinoteka.app
+          releaseFiles: mobile/BEStream-play-${{ steps.v.outputs.version }}.aab
+          track: internal
+          status: completed
